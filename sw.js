@@ -1,4 +1,4 @@
-const C='estante-v3';
+const C='estante-v4';
 const SHELL=['./','index.html','app.js','manifest.webmanifest','banner.jpg','pen.webp','livro.webp','icon-192.png','icon-512.png',
 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'];
 const IMG=['s4.anilist.co','uploads.mangadex.org','books.google.com','books.googleusercontent.com','covers.openlibrary.org','fonts.gstatic.com','fonts.googleapis.com','cdnjs.cloudflare.com'];
