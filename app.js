@@ -1,4 +1,4 @@
-const APPV='2026-12-21g';
+const APPV='2026-12-21h';
 
 {
 const BASE=[
@@ -178,7 +178,7 @@ vlist(w).forEach(c=>{if(ok[String(c)]==null&&c>lc){const e=mv+Math.ceil((c-lc)/a
 w.vm=ok;return true}catch(e){return false}}
 /* capa de cada volume (Open Library) */
 async function mdCovers(w){try{const q=serQ(w);const au=w.a&&!/desconhecid/i.test(w.a)?w.a:'';const sur=au?normT(au).split(' ').filter(x=>x.length>2):[];const j=await(await fetch('https://openlibrary.org/search.json?fields=title,cover_i,language,author_name&limit=1000&title='+encodeURIComponent(q)+(sur.length?'&author='+encodeURIComponent(sur[sur.length-1]):''))).json();const nq=cmp(q);const map={};
-(j.docs||[]).forEach(d=>{if(!d.cover_i||!d.title)return;const t=normT(d.title);if(!cmp(d.title).startsWith(nq))return;if(/deluxe|omnibus|box ?set|colecao|collection|edicao definitiva|definitive|3 ?(em|in) ?1|2 ?(em|in) ?1|artbook|art book|guide|novel|light novel|databook|official|maximum|vizbig/.test(t))return;if(sur.length&&d.author_name&&!d.author_name.some(n=>sur.some(x=>normT(n).includes(x))))return;const x=/(?:^| )(?:vol|volume|v|tomo|no)\.? ?(\d{1,3})\b/.exec(t.slice(normT(q).length))||/^ ?(\d{1,3})\b/.exec(t.slice(normT(q).length));if(!x)return;const k=String(+x[1]);const pt=(d.language||[]).includes('por');if(!map[k]||pt&&!map[k].pt)map[k]={u:`https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg`,pt}});
+(j.docs||[]).forEach(d=>{if(!d.cover_i||!d.title)return;const t=normT(d.title);if(!cmp(d.title).startsWith(nq))return;if(/deluxe|omnibus|box ?set|colecao|collection|edicao definitiva|definitive|3 ?(em|in) ?1|2 ?(em|in) ?1|artbook|art book|guide|novel|light novel|databook|official|maximum|vizbig/.test(t))return;const x=/(?:^| )(?:vol|volume|v|tomo|no)\.? ?(\d{1,3})\b/.exec(t.slice(normT(q).length))||/^ ?(\d{1,3})\b/.exec(t.slice(normT(q).length));if(!x)return;const k=String(+x[1]);const pt=(d.language||[]).includes('por');if(!map[k]||pt&&!map[k].pt)map[k]={u:`https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg`,pt}});
 w.vcov=Object.fromEntries(Object.entries(map).map(([k,x])=>[k,x.u]));return Object.keys(w.vcov).length>0}catch(e){return false}}
 const mdCov=(w,v)=>{if(!w.vcov||v==null)return null;const vol=w.cap?(w.vm&&(w.vm[String(v)]??w.vm[String(Math.floor(v))])):v;if(vol==null)return null;return w.vcov[String(parseFloat(vol))]||null};
 let mdRun=false;async function mdAll(){if(mdRun||!navigator.onLine)return;mdRun=true;let ch=0;
@@ -394,7 +394,7 @@ function micToggle(){if(!dict)return;if(listening){dict.stop().catch(()=>{});ret
 const SCOPES='https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata';
 S.cfg=S.cfg||{};S.cfg.clientId=S.cfg.clientId||'691017462583-qt85ldlka7fm70edicm5s7rb17o40o2h.apps.googleusercontent.com';S.lib=S.lib||[];S.ovr=S.ovr||{};Object.keys(S.dl||{}).forEach(k=>{if(/^[a-z]{2}-\d+$/.test(k))delete S.dl[k]});
 function rebuildWorks(){(S.lib||[]).forEach(w=>{if(w.k0==null)w.k0=w.k;const o=(S.ovr||{})[w.id]||{};const k=o.k||w.k0;w.web=k==='webtoon'||(!o.k&&w.web0);w.k=k==='webtoon'?'manga':k});WORKS=[...(S.lib.length?S.lib:BASE),...S.extra]}
-(S.lib||[]).forEach(w=>{if(w.mdV!==5){delete w.mdId;delete w.kId;delete w.vcov;delete w.vm;delete w.mdMax;delete w.mdAt;w.mdV=5}});rebuildWorks();setTimeout(()=>{try{mdAll()}catch(e){}},1500);
+(S.lib||[]).forEach(w=>{if(w.mdV!==6){delete w.mdId;delete w.kId;delete w.vcov;delete w.vm;delete w.mdMax;delete w.mdAt;w.mdV=6}});rebuildWorks();setTimeout(()=>{try{mdAll()}catch(e){}},1500);
 const vkey=(w,v)=>w.vols?(w.vols.find(x=>x.v===v)||{}).id:null;
 const vlist=w=>w.vols?w.vols.map(x=>x.v):Array.from({length:w.n||1},(_,i)=>i+1);
 function toast(msg){let t=$('toast');if(!t){t=document.createElement('div');t.id='toast';t.className='toast';document.body.append(t)}t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3800)}
