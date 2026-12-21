@@ -1,4 +1,4 @@
-const APPV='2026-12-21c';
+const APPV='2026-12-21d';
 
 {
 const BASE=[
@@ -162,19 +162,19 @@ const gs=$('grp');if(gs)gs.onchange=()=>{U.group=gs.value;S.group=gs.value;saveL
 U.vmTry={};U.vcTry={};U.svol=null;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const normT=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
-async function mdFind(w){if(w.mdId)return w.mdId;const q=w.t.replace(/\b(zips?|pdfs?|completo|mang[aá]s?|cap[ií]tulos?|volumes?)\b/gi,' ').replace(/[()\[\]_-]/g,' ').replace(/\s+\d+\s*$/,'').replace(/\s+/g,' ').trim()||w.t;
-const j=await(await fetch('https://api.mangadex.org/manga?limit=15&order[followedCount]=desc&contentRating[]=safe&contentRating[]=suggestive&title='+encodeURIComponent(q))).json();const list=j.data||[];const nq=normT(q);
-const names=m=>{const a=m.attributes||{};return[...Object.values(a.title||{}),...(a.altTitles||[]).flatMap(o=>Object.values(o))].map(normT)};
-const score=m=>{const a=m.attributes||{};const ns=names(m);let sc=0;if(ns.includes(nq))sc+=10;else if(ns.some(n=>n.startsWith(nq)))sc+=3;if(a.originalLanguage==='ja'||a.originalLanguage==='ko'||a.originalLanguage==='zh')sc+=2;if(/colou?red|digital colored|official colored|fan ?colou?r|doujinshi|anthology|one ?shot/i.test(names(m).join(' ')))sc-=6;return sc};
-let best=null,bs=-1e9;list.forEach((m,i)=>{const sc=score(m)-i*0.1;if(sc>bs){bs=sc;best=m}});if(best)w.mdId=best.id;return w.mdId||null}
-async function mdVolumes(w){try{const id=await mdFind(w);if(!id)return false;
-const a=await(await fetch(`https://api.mangadex.org/manga/${id}/aggregate`)).json();const vm={};let mx=0;
-Object.values(a.volumes||{}).forEach(v=>Object.values(v.chapters||{}).forEach(c=>{const n=parseFloat(c.chapter);if(isNaN(n))return;if(v.volume&&v.volume!=='none'&&vm[c.chapter]==null)vm[c.chapter]=v.volume;mx=Math.max(mx,n)}));
-if(!Object.keys(vm).length)return false;w.vm=vm;w.mdMax=mx;return true}catch(e){return false}}
-/* Capa original de cada volume (MangaDex): prefere a japonesa, depois pt-br, depois inglês */
-async function mdCovers(w){try{const id=await mdFind(w);if(!id)return false;const map={};let off=0,total=1;
-while(off<total&&off<600){const j=await(await fetch(`https://api.mangadex.org/cover?manga[]=${id}&limit=100&offset=${off}&order[volume]=asc`)).json();total=j.total||0;
-(j.data||[]).forEach(c=>{const a=c.attributes||{};if(a.volume==null||!a.fileName)return;const k=String(parseFloat(a.volume));if(k==='NaN')return;const r={ja:3,'pt-br':2,en:1}[a.locale]||0;if(!map[k]||r>map[k].r)map[k]={u:`https://uploads.mangadex.org/covers/${id}/${a.fileName}.512.jpg`,r}});off+=100;await sleep(250)}
+const cmp=t=>normT(t).replace(/ /g,'');
+const serQ=w=>w.t.replace(/\b(zips?|pdfs?|completo|mang[aá]s?|cap[ií]tulos?|volumes?)\b/gi,' ').replace(/[()\[\]_-]/g,' ').replace(/\s+\d+\s*$/,'').replace(/\s+/g,' ').trim()||w.t;
+async function kitsuFind(w){if(w.kId)return w.kId;const q=serQ(w);const j=await(await fetch('https://kitsu.app/api/edge/manga?page[limit]=10&filter[text]='+encodeURIComponent(q))).json();const nq=cmp(q);
+const list=j.data||[];const names=m=>{const a=m.attributes||{};return[a.canonicalTitle,...Object.values(a.titles||{}),...(a.abbreviatedTitles||[])].filter(Boolean).map(cmp)};
+const best=list.find(m=>names(m).includes(nq))||list.find(m=>names(m).some(n=>n.startsWith(nq)))||list[0];if(best)w.kId=best.id;return w.kId||null}
+/* capítulo -> volume (Kitsu) */
+async function mdVolumes(w){try{const id=await kitsuFind(w);if(!id)return false;const want=Math.max(...vlist(w));const vm={};let off=0,last=0;
+while(off<4000){const j=await(await fetch(`https://kitsu.app/api/edge/manga/${id}/chapters?page[limit]=20&page[offset]=${off}&sort=number&fields[chapters]=number,volumeNumber`)).json();const d=j.data||[];if(!d.length)break;
+d.forEach(c=>{const a=c.attributes||{};if(a.number!=null&&a.volumeNumber){const k=String(a.number);if(vm[k]==null)vm[k]=String(a.volumeNumber)}last=Math.max(last,+a.number||0)});off+=20;if(last>=want)break;await sleep(120)}
+if(!Object.keys(vm).length)return false;w.vm=vm;return true}catch(e){return false}}
+/* capa de cada volume (Open Library) */
+async function mdCovers(w){try{const q=serQ(w);const j=await(await fetch('https://openlibrary.org/search.json?fields=title,cover_i,language&limit=1000&q='+encodeURIComponent(q+' vol'))).json();const nq=cmp(q);const map={};
+(j.docs||[]).forEach(d=>{if(!d.cover_i||!d.title)return;const t=normT(d.title);if(!cmp(d.title).startsWith(nq))return;const x=/(?:^| )(?:vol|volume|v|tomo|no)\.? ?(\d{1,3})\b/.exec(t.slice(normT(q).length))||/^ ?(\d{1,3})\b/.exec(t.slice(normT(q).length));if(!x)return;const k=String(+x[1]);const pt=(d.language||[]).includes('por');if(!map[k]||pt&&!map[k].pt)map[k]={u:`https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg`,pt}});
 w.vcov=Object.fromEntries(Object.entries(map).map(([k,x])=>[k,x.u]));return Object.keys(w.vcov).length>0}catch(e){return false}}
 const mdCov=(w,v)=>{if(!w.vcov||v==null)return null;const vol=w.cap?(w.vm&&(w.vm[String(v)]??w.vm[String(Math.floor(v))])):v;if(vol==null)return null;return w.vcov[String(parseFloat(vol))]||null};
 let mdRun=false;async function mdAll(){if(mdRun||!navigator.onLine)return;mdRun=true;let ch=0;
@@ -187,7 +187,8 @@ return[...m.values()].sort((a,b)=>(a.key==='novos')-(b.key==='novos')||parseFloa
 function chapterReport(w){const nums=vlist(w).filter(n=>Number.isInteger(n));const have=new Set(nums);const dup=nums.length-have.size;const maxHave=Math.max(0,...nums);const top=maxHave;const pub=Math.max(maxHave,w.mdMax||0,(w.meta&&w.meta.capitulos)||0);
 const miss=[];for(let i=1;i<=top;i++)if(!have.has(i))miss.push(i);const rng=[];miss.forEach(n=>{const l=rng[rng.length-1];if(l&&l[1]===n-1)l[1]=n;else rng.push([n,n])});
 return{maxHave,top,pub,miss:miss.length,rng,dup,txt:rng.map(([a,b])=>a===b?a:a+'–'+b).join(', ')}}
-const capSeg=w=>w.k==='manga'&&w.vols?`<div class="seg" role="group" aria-label="Capas dos volumes" style="margin-top:12px"><button data-act="capsrc" data-id="${w.id}" data-v="site" class="${capPref(w)==='site'?'on':''}">Capas originais (MangaDex)</button><button data-act="capsrc" data-id="${w.id}" data-v="arquivo" class="${capPref(w)==='arquivo'?'on':''}">Capas do PDF</button></div>`:'';
+const resetBtn=w=>S.prog[w.id]?`<button data-act="reset" data-id="${w.id}" class="${U.resetAsk===w.id?'pri':''}">${U.resetAsk===w.id?'Toque de novo para confirmar':'Recomeçar leitura'}</button>`:'';
+const capSeg=w=>w.k==='manga'&&w.vols?`<div class="seg" role="group" aria-label="Capas dos volumes" style="margin-top:12px"><button data-act="capsrc" data-id="${w.id}" data-v="site" class="${capPref(w)==='site'?'on':''}">Capas originais (internet)</button><button data-act="capsrc" data-id="${w.id}" data-v="arquivo" class="${capPref(w)==='arquivo'?'on':''}">Capas do PDF</button></div>`:'';
 const capPref=w=>{const o=(S.ovr[w.id]||{}).capa;if(o)return o;return w.cap?'site':(S.set.capaPadrao||'arquivo')};
 function seriesVolumes(w,p){const gs=volGroups(w);const rep=chapterReport(w);const per=Math.max(3,Math.min(8,Math.floor(($('main').clientWidth-80)/120)));const rows=[];for(let i=0;i<gs.length;i+=per)rows.push(gs.slice(i,i+per));
 
@@ -195,7 +196,7 @@ if(capPref(w)==='arquivo'&&online())queueCovers(gs.slice(0,24).map(g=>w.vols.fin
 const done=g=>{const pr=S.prog[w.id];return pr?g.chs.filter(c=>c<=pr.read).length:0};
 $('main').innerHTML=`<button data-act="back" style="margin-bottom:16px">← Biblioteca</button>
 <div class="hero"><div class="set">${cover(w,{rb:!!p})}</div><div><span class="chip">${KN[w.k]} · ${esc(w.g)}</span><h1 style="margin-top:8px">${esc(w.t)}</h1><p>${esc(w.a||'Autor desconhecido')} · ${w.n} capítulos em ${gs.length} ${w.vm?'volumes':'blocos'} · leitura ${w.k==='manga'?'direita → esquerda':'esquerda → direita'}</p>${stars(w.id,S.rate[w.id])}
-<div class="acts"><button class="pri" data-act="read" data-id="${w.id}" data-v="${p?p.v:vlist(w)[0]}">${p?'Continuar Cap. '+p.v:'Começar'}</button><button data-act="cvr" data-id="${w.id}">Trocar capa</button><button data-act="metaone" data-id="${w.id}">Atualizar dados</button></div>${capSeg(w)}</div></div>
+<div class="acts"><button class="pri" data-act="read" data-id="${w.id}" data-v="${p?p.v:vlist(w)[0]}">${p?'Continuar Cap. '+p.v:'Começar'}</button><button data-act="cvr" data-id="${w.id}">Trocar capa</button><button data-act="metaone" data-id="${w.id}">Atualizar dados</button>${resetBtn(w)}</div>${capSeg(w)}</div></div>
 <div class="card" style="margin-bottom:16px"><h2 class="cap" style="font-size:22px">Conferência dos capítulos</h2>
 <p class="small" style="margin:6px 0 0">${rep.miss?`<b style="color:var(--wine)">Faltam ${rep.miss} capítulo${rep.miss>1?'s':''}</b> entre 1 e ${rep.top}: ${esc(rep.txt.length>400?rep.txt.slice(0,400)+'…':rep.txt)}`:`<b style="color:#4F7A3A">Completo:</b> todos os capítulos de 1 a ${rep.top}.`}${rep.dup?` · ${rep.dup} capítulo${rep.dup>1?'s':''} repetido${rep.dup>1?'s':''}.`:''}${rep.pub>rep.maxHave?` · Já foram publicados capítulos até o ${rep.pub}; do ${rep.maxHave+1} em diante ainda não está no Drive.`:''}</p>
 <p class="small" style="margin:6px 0 0">${w.vm?'Volumes organizados com os dados do MangaDex.':'Ainda sem a divisão oficial por volume; mostrando em blocos de 10 capítulos.'}</p></div>
@@ -213,7 +214,7 @@ const per=Math.max(3,Math.min(8,Math.floor(($('main').clientWidth-80)/120)));con
 const dlb=v=>{const k=vkey(w,v);if(!k)return'';const st=U.loading[k]!=null?'load':S.dl[k]?'ok':'cloud';return`<button class="dlb ${st==='ok'?'ok':''}" data-act="dl" data-id="${w.id}" data-v="${v}" aria-label="${st==='ok'?'Remover download do':'Baixar o'} ${unit(w)} ${v}">${icon[st]}</button>`};
 $('main').innerHTML=`${gsel?`<button data-act="svol" data-v="" style="margin-bottom:16px">← Volumes</button>`:`<button data-act="back" style="margin-bottom:16px">← Biblioteca</button>`}
 <div class="hero"><div class="set">${cover(w,{rb:!!p,v:gsel?gsel.chs[0]:undefined})}</div><div><span class="chip">${KN[w.k]} · ${esc(w.g)}</span><h1 style="margin-top:8px">${esc(w.t)}${gsel?' · '+esc(gsel.label):''}</h1><p>${esc(w.a||'Autor desconhecido')} · ${gsel?gsel.chs.length+' capítulos':w.n+' '+(w.k==='hq'?'edições':'volumes')}${!gsel&&w.meta&&w.meta.volumes&&w.meta.volumes!==w.n?' de '+w.meta.volumes+' publicados':''} · ${read} lidos · leitura ${w.k==='manga'?'direita → esquerda':'esquerda → direita'}</p>${stars(w.id,S.rate[w.id])}
-<div class="acts"><button class="pri" data-act="read" data-id="${w.id}" data-v="${cur}">${p?'Continuar '+unit(w)+' '+cur:'Começar'}</button>${w.vols?`<button data-act="dl10" data-id="${w.id}">Baixar próximos 10</button>`:''}<button data-act="cvr" data-id="${w.id}">Trocar capa</button>${w.vols?`<button data-act="metaone" data-id="${w.id}">Atualizar dados</button>`:''}</div>${capSeg(w)}${w.meta&&w.meta.fonte&&w.meta.fonte!=='nenhuma'?`<p class="small" style="margin-top:8px">Dados: ${esc(w.meta.fonte)}${w.meta.capitulos?' · '+w.meta.capitulos+' capítulos':''}</p>`:''}</div></div>
+<div class="acts"><button class="pri" data-act="read" data-id="${w.id}" data-v="${cur}">${p?'Continuar '+unit(w)+' '+cur:'Começar'}</button>${w.vols?`<button data-act="dl10" data-id="${w.id}">Baixar próximos 10</button>`:''}<button data-act="cvr" data-id="${w.id}">Trocar capa</button>${w.vols?`<button data-act="metaone" data-id="${w.id}">Atualizar dados</button>`:''}${resetBtn(w)}</div>${capSeg(w)}${w.meta&&w.meta.fonte&&w.meta.fonte!=='nenhuma'?`<p class="small" style="margin-top:8px">Dados: ${esc(w.meta.fonte)}${w.meta.capitulos?' · '+w.meta.capitulos+' capítulos':''}</p>`:''}</div></div>
 <div class="lib">${rows.map(r=>`<div class="vrow">${r.map(v=>`<div><div data-act="read" data-id="${w.id}" data-v="${v}" style="cursor:pointer" role="button" tabindex="0" aria-label="Abrir ${unit(w)} ${v}">${cover(w,{v,read:v<=read,rb:v===cur&&!!p})}</div>${v===cur&&p?`<div class="mini"><i style="width:${p.p}%"></i></div>`:''}<div class="vcap"><span>${v<=read?'lido':v===cur&&p?Math.round(p.p)+'%':(U.loading[vkey(w,v)]!=null?U.loading[vkey(w,v)]+'%':unit(w)+' '+v)}</span>${dlb(v)}</div></div>`).join('')}</div><div class="plank" style="margin-bottom:10px"></div>`).join('')}
 ${shown<all.length?`<button data-act="more" style="margin-top:10px">Mostrar todos os ${all.length}</button>`:''}</div>`}
 
@@ -363,6 +364,7 @@ else if(a==='rz'){const step=rstep();const fwd=(U.rmode==='rtl'||U.rmode==='mang
 else if(a==='dl'){ensureTok();dl(id,+v);if(U.rd&&U.rd.doc)updateBars()}
 else if(a==='dl10'){ensureTok();const w=W(id);const p=S.prog[id];let n=0;for(const i of vlist(w)){if(n>=10)break;if(p&&i<p.v)continue;const k=vkey(w,i);if(k&&!S.dl[k]&&U.loading[k]==null){dl(id,i);n++}}if(!n)toast('Nada novo para baixar.')}
 else if(a==='rzoom'){const o=U.rd;if(o&&o.doc){o.zoom=+v===0?1:Math.max(1,Math.min(4,Math.round(((o.zoom||1)+(+v)*.5)*2)/2));setZoomLbl();drawPages()}}
+else if(a==='reset'){if(U.resetAsk!==id){U.resetAsk=id;render();clearTimeout(U.resetT);U.resetT=setTimeout(()=>{U.resetAsk=null;render()},4000);return}U.resetAsk=null;const w=W(id);delete S.prog[id];if(w)S.log=(S.log||[]).filter(l=>!String(l.t).startsWith(w.t));save();render();toast('Leitura zerada. É como se você nunca tivesse aberto.')}
 else if(a==='capsrc'){const o=S.ovr[id]=S.ovr[id]||{};o.capa=v;const w=W(id);save();if(v==='site'&&w&&!w.vcov){U.vcTry[id]=0;w.mdAt=0}if(v==='arquivo'&&w&&w.vols&&!online())toast('Conecte o Drive para gerar as capas a partir dos PDFs.');render()}
 else if(a==='more'){U.more=999;render()}
 else if(a==='tdel'){S.tbr.splice(+t.dataset.i,1);save();render()}
@@ -388,7 +390,7 @@ function micToggle(){if(!dict)return;if(listening){dict.stop().catch(()=>{});ret
 const SCOPES='https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata';
 S.cfg=S.cfg||{};S.cfg.clientId=S.cfg.clientId||'691017462583-qt85ldlka7fm70edicm5s7rb17o40o2h.apps.googleusercontent.com';S.lib=S.lib||[];S.ovr=S.ovr||{};Object.keys(S.dl||{}).forEach(k=>{if(/^[a-z]{2}-\d+$/.test(k))delete S.dl[k]});
 function rebuildWorks(){(S.lib||[]).forEach(w=>{if(w.k0==null)w.k0=w.k;const o=(S.ovr||{})[w.id]||{};const k=o.k||w.k0;w.web=k==='webtoon'||(!o.k&&w.web0);w.k=k==='webtoon'?'manga':k});WORKS=[...(S.lib.length?S.lib:BASE),...S.extra]}
-(S.lib||[]).forEach(w=>{if(w.mdV!==2){delete w.mdId;delete w.vcov;delete w.vm;delete w.mdMax;delete w.mdAt;w.mdV=2}});rebuildWorks();setTimeout(()=>{try{mdAll()}catch(e){}},1500);
+(S.lib||[]).forEach(w=>{if(w.mdV!==3){delete w.mdId;delete w.kId;delete w.vcov;delete w.vm;delete w.mdMax;delete w.mdAt;w.mdV=3}});rebuildWorks();setTimeout(()=>{try{mdAll()}catch(e){}},1500);
 const vkey=(w,v)=>w.vols?(w.vols.find(x=>x.v===v)||{}).id:null;
 const vlist=w=>w.vols?w.vols.map(x=>x.v):Array.from({length:w.n||1},(_,i)=>i+1);
 function toast(msg){let t=$('toast');if(!t){t=document.createElement('div');t.id='toast';t.className='toast';document.body.append(t)}t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3800)}
@@ -620,8 +622,8 @@ const seen=new IntersectionObserver(es=>es.forEach(e=>{if(o.webReady&&e.isInters
 const el=st.querySelector(`[data-pn="${o.pg}"]`);if(el)st.scrollTop=el.offsetTop-st.offsetTop;setTimeout(()=>{o.webReady=1},700)}
 /* Capas tiradas dos próprios PDFs */
 async function fetchRange(id,a,b){const ac=new AbortController();const r=await gd(`files/${id}?alt=media`,{headers:{Range:`bytes=${a}-${b}`},signal:ac.signal});if(r.status!==206){ac.abort();throw new Error('sem_range')}return new Uint8Array(await r.arrayBuffer())}
-async function rangeDoc(vol,auto){const len=vol.size;const CH=262144;if(!len)throw new Error('sem_tamanho');const first=await fetchRange(vol.id,0,Math.min(len,CH)-1);
-const tr=new pdfjsLib.PDFDataRangeTransport(len,first);tr.requestDataRange=(b,e)=>{fetchRange(vol.id,b,e-1).then(d=>tr.onDataRange(b,d)).catch(()=>{})};
+async function rangeDoc(vol,auto){const len=vol.size;const CH=auto?1048576:262144;if(!len)throw new Error('sem_tamanho');const first=await fetchRange(vol.id,0,Math.min(len,CH)-1);
+const tr=new pdfjsLib.PDFDataRangeTransport(len,first);tr.requestDataRange=(b,e)=>{const go=n=>fetchRange(vol.id,b,e-1).then(d=>tr.onDataRange(b,d)).catch(()=>{if(n<3)setTimeout(()=>go(n+1),600*(n+1))});go(0)};
 return pdfjsLib.getDocument({range:tr,length:len,disableAutoFetch:!auto,disableStream:true,rangeChunkSize:CH}).promise}
 function domColor(c){const x=c.getContext('2d',{willReadFrequently:true});const d=x.getImageData(0,0,c.width,c.height).data;const b={};const st=Math.max(4,Math.floor(d.length/4/4000))*4;
 for(let i=0;i<d.length;i+=st){const r=d[i],g=d[i+1],bl=d[i+2];const mx=Math.max(r,g,bl),mn=Math.min(r,g,bl);if(mx>235&&mn>215)continue;if(mx<25)continue;const sat=mx-mn;const k=(r>>5)+','+(g>>5)+','+(bl>>5);const e=b[k]||(b[k]={n:0,r:0,g:0,b:0});const wgt=1+sat/40;e.n+=wgt;e.r+=r*wgt;e.g+=g*wgt;e.b+=bl*wgt}
@@ -631,13 +633,13 @@ async function coverFromDoc(id,doc){const pg=await doc.getPage(1);const v=pg.get
 await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;const rec={img:c.toDataURL('image/jpeg',.8),color:domColor(c)};await idb.put('cov',id,rec);U.cov[id]=rec;return rec}
 async function genCover(vol){if(U.cov[vol.id])return;if(!window.pdfjsLib)return;pdfjsLib.GlobalWorkerOptions.workerSrc=`https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFV}/pdf.worker.min.js`;
 const buf=await idb.get('pdf',vol.id).catch(()=>null);let doc;if(buf)doc=await pdfjsLib.getDocument({data:new Uint8Array(buf.slice(0))}).promise;else{if(!online())throw new Error('offline');doc=vol.zip?await pdfjsLib.getDocument({data:new Uint8Array(await zipEntry(vol))}).promise:await rangeDoc(vol)}
-try{await coverFromDoc(vol.id,doc)}finally{doc.destroy&&doc.destroy()}}
+try{await Promise.race([coverFromDoc(vol.id,doc),new Promise((_,j)=>setTimeout(()=>j(new Error('demorou')),30000))])}finally{doc.destroy&&doc.destroy()}}
 const covQ=[];let covRun=false;
 function queueCovers(vols,front){vols.forEach(v=>{if(!U.cov[v.id]&&!covQ.includes(v)){front?covQ.unshift(v):covQ.push(v)}});runCovers()}
 async function runCovers(){if(covRun)return;covRun=true;let n=0;while(covQ.length&&online()){if(!tok||Date.now()>tokExp-60000)break;const v=covQ.shift();if((U.covFail[v.id]||0)>=2)continue;try{await genCover(v);n++;if(n%3===0)render()}catch(e){U.covFail[v.id]=(U.covFail[v.id]||0)+1;if(e.message==='sem_range'){U.noRange=1;break}}}covRun=false;if(n)render()}
 function wantFileCovers(){if(!online())return;S.lib.filter(w=>w.vols&&!w.cap&&capaSrc(w)==='arquivo').forEach(w=>queueCovers(w.vols.slice(0,1)));mdAll()}
 const capaSrc=w=>S.covers[w.id]?'personalizada':((S.ovr[w.id]||{}).capa||S.set.capaPadrao);
-const volCover=(w,v)=>{if(S.covers[w.id])return S.covers[w.id];const src=capaSrc(w);const fv=w.vols&&(w.vols.find(x=>x.v===v)||w.vols[0]);const f=fv&&U.cov[fv.id]&&U.cov[fv.id].img;const md=fv?mdCov(w,fv.v):null;const site=w.cover&&/^https:\/\//.test(w.cover)?w.cover:null;const pref=w.cap?capPref(w):src;return pref==='site'?(md||site||f):(f||md||site)};
+const volCover=(w,v)=>{if(S.covers[w.id])return S.covers[w.id];const src=capaSrc(w);const fv=w.vols&&(w.vols.find(x=>x.v===v)||w.vols[0]);const f=fv&&U.cov[fv.id]&&U.cov[fv.id].img;const md=fv?mdCov(w,fv.v):null;const site=w.cover&&/^https:\/\//.test(w.cover)?w.cover:null;const pref=w.cap?capPref(w):src;return pref==='site'?(md||f||site):(f||md||site)};
 const serColor=w=>{const f=w.vols&&w.vols[0]&&U.cov[w.vols[0].id];return capaSrc(w)!=='site'&&f?f.color:w.c};
 /* Estante em módulos agrupados */
 function groupsOf(list){const g=U.group||'tipo';const map=new Map();const add=(k,w)=>{if(!map.has(k))map.set(k,[]);map.get(k).push(w)};

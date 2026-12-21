@@ -1,7 +1,7 @@
-const C='estante-v4';
+const C='estante-v5';
 const SHELL=['./','index.html','app.js','manifest.webmanifest','banner.jpg','pen.webp','livro.webp','icon-192.png','icon-512.png',
 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'];
-const IMG=['s4.anilist.co','uploads.mangadex.org','books.google.com','books.googleusercontent.com','covers.openlibrary.org','fonts.gstatic.com','fonts.googleapis.com','cdnjs.cloudflare.com'];
+const IMG=['s4.anilist.co','uploads.mangadex.org','covers.openlibrary.org','books.google.com','books.googleusercontent.com','covers.openlibrary.org','fonts.gstatic.com','fonts.googleapis.com','cdnjs.cloudflare.com'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})))));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))));self.clients.claim()});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
