@@ -1,4 +1,4 @@
-const APPV='2026-12-21e';
+const APPV='2026-12-21g';
 
 {
 const BASE=[
@@ -177,8 +177,8 @@ const n=Object.keys(ok).length;if(!n)return false;const v0=Math.max(1,mv-20);con
 vlist(w).forEach(c=>{if(ok[String(c)]==null&&c>lc){const e=mv+Math.ceil((c-lc)/avg);ok[String(c)]=String(e);if(!w.vmEst||e<w.vmEst)w.vmEst=e}});
 w.vm=ok;return true}catch(e){return false}}
 /* capa de cada volume (Open Library) */
-async function mdCovers(w){try{const q=serQ(w);const j=await(await fetch('https://openlibrary.org/search.json?fields=title,cover_i,language&limit=1000&q='+encodeURIComponent(q+' vol'))).json();const nq=cmp(q);const map={};
-(j.docs||[]).forEach(d=>{if(!d.cover_i||!d.title)return;const t=normT(d.title);if(!cmp(d.title).startsWith(nq))return;const x=/(?:^| )(?:vol|volume|v|tomo|no)\.? ?(\d{1,3})\b/.exec(t.slice(normT(q).length))||/^ ?(\d{1,3})\b/.exec(t.slice(normT(q).length));if(!x)return;const k=String(+x[1]);const pt=(d.language||[]).includes('por');if(!map[k]||pt&&!map[k].pt)map[k]={u:`https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg`,pt}});
+async function mdCovers(w){try{const q=serQ(w);const au=w.a&&!/desconhecid/i.test(w.a)?w.a:'';const sur=au?normT(au).split(' ').filter(x=>x.length>2):[];const j=await(await fetch('https://openlibrary.org/search.json?fields=title,cover_i,language,author_name&limit=1000&title='+encodeURIComponent(q)+(sur.length?'&author='+encodeURIComponent(sur[sur.length-1]):''))).json();const nq=cmp(q);const map={};
+(j.docs||[]).forEach(d=>{if(!d.cover_i||!d.title)return;const t=normT(d.title);if(!cmp(d.title).startsWith(nq))return;if(/deluxe|omnibus|box ?set|colecao|collection|edicao definitiva|definitive|3 ?(em|in) ?1|2 ?(em|in) ?1|artbook|art book|guide|novel|light novel|databook|official|maximum|vizbig/.test(t))return;if(sur.length&&d.author_name&&!d.author_name.some(n=>sur.some(x=>normT(n).includes(x))))return;const x=/(?:^| )(?:vol|volume|v|tomo|no)\.? ?(\d{1,3})\b/.exec(t.slice(normT(q).length))||/^ ?(\d{1,3})\b/.exec(t.slice(normT(q).length));if(!x)return;const k=String(+x[1]);const pt=(d.language||[]).includes('por');if(!map[k]||pt&&!map[k].pt)map[k]={u:`https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg`,pt}});
 w.vcov=Object.fromEntries(Object.entries(map).map(([k,x])=>[k,x.u]));return Object.keys(w.vcov).length>0}catch(e){return false}}
 const mdCov=(w,v)=>{if(!w.vcov||v==null)return null;const vol=w.cap?(w.vm&&(w.vm[String(v)]??w.vm[String(Math.floor(v))])):v;if(vol==null)return null;return w.vcov[String(parseFloat(vol))]||null};
 let mdRun=false;async function mdAll(){if(mdRun||!navigator.onLine)return;mdRun=true;let ch=0;
@@ -394,7 +394,7 @@ function micToggle(){if(!dict)return;if(listening){dict.stop().catch(()=>{});ret
 const SCOPES='https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata';
 S.cfg=S.cfg||{};S.cfg.clientId=S.cfg.clientId||'691017462583-qt85ldlka7fm70edicm5s7rb17o40o2h.apps.googleusercontent.com';S.lib=S.lib||[];S.ovr=S.ovr||{};Object.keys(S.dl||{}).forEach(k=>{if(/^[a-z]{2}-\d+$/.test(k))delete S.dl[k]});
 function rebuildWorks(){(S.lib||[]).forEach(w=>{if(w.k0==null)w.k0=w.k;const o=(S.ovr||{})[w.id]||{};const k=o.k||w.k0;w.web=k==='webtoon'||(!o.k&&w.web0);w.k=k==='webtoon'?'manga':k});WORKS=[...(S.lib.length?S.lib:BASE),...S.extra]}
-(S.lib||[]).forEach(w=>{if(w.mdV!==4){delete w.mdId;delete w.kId;delete w.vcov;delete w.vm;delete w.mdMax;delete w.mdAt;w.mdV=4}});rebuildWorks();setTimeout(()=>{try{mdAll()}catch(e){}},1500);
+(S.lib||[]).forEach(w=>{if(w.mdV!==5){delete w.mdId;delete w.kId;delete w.vcov;delete w.vm;delete w.mdMax;delete w.mdAt;w.mdV=5}});rebuildWorks();setTimeout(()=>{try{mdAll()}catch(e){}},1500);
 const vkey=(w,v)=>w.vols?(w.vols.find(x=>x.v===v)||{}).id:null;
 const vlist=w=>w.vols?w.vols.map(x=>x.v):Array.from({length:w.n||1},(_,i)=>i+1);
 function toast(msg){let t=$('toast');if(!t){t=document.createElement('div');t.id='toast';t.className='toast';document.body.append(t)}t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3800)}
@@ -494,11 +494,11 @@ if(!r.body||!len){const b=await r.arrayBuffer();onp&&onp(100);return b}const rd=
 for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onp&&onp(Math.min(99,Math.round(got/len*100)))}
 const out=new Uint8Array(got);let o=0;for(const p of parts){out.set(p,o);o+=p.length}onp&&onp(100);return out.buffer}
 /* Leitura online: guarda o volume atual e o próximo no aparelho e apaga os anteriores */
-S.tmp=S.tmp||{};U.pre={};
+S.tmp=S.tmp||{};U.pre={};const BIG=60e6;
 async function keepTmp(vol,buf){if(S.dl[vol.id]||S.tmp[vol.id]||!buf)return;try{await idb.put('pdf',vol.id,buf);S.tmp[vol.id]=Date.now();saveLocal()}catch(e){}}
 function rolling(w,vol){if(!w.vols)return;const i=w.vols.indexOf(vol);const nx=w.vols[i+1];const keep=new Set([vol.id,nx&&nx.id]);
 Object.keys(S.tmp).forEach(k=>{if(!keep.has(k)){idb.del('pdf',k).catch(()=>{});delete S.tmp[k]}});saveLocal();
-if(nx&&L().baixarProximo&&online()&&!S.dl[nx.id]&&!S.tmp[nx.id]&&!U.pre[nx.id]){U.pre[nx.id]=1;idb.get('pdf',nx.id).catch(()=>null).then(h=>h?null:volBytes(nx).then(b=>keepTmp(nx,b))).catch(()=>{}).finally(()=>{delete U.pre[nx.id]})}}
+if(nx&&L().baixarProximo&&online()&&!S.dl[nx.id]&&!S.tmp[nx.id]&&!U.pre[nx.id]&&(nx.zip||(nx.size||0)<=BIG)){U.pre[nx.id]=1;idb.get('pdf',nx.id).catch(()=>null).then(h=>h?null:volBytes(nx).then(b=>keepTmp(nx,b))).catch(()=>{}).finally(()=>{delete U.pre[nx.id]})}}
 let dlQ=Promise.resolve();
 function dl(id,v){const w=W(id);const vol=w&&w.vols&&w.vols.find(x=>x.v===v);if(!vol){toast('Conecte o Drive para baixar volumes de verdade.');return}const k=vol.id;
 if(S.dl[k]){idb.del('pdf',k).catch(()=>{});delete S.dl[k];saveLocal();render();toast(`${unit(w)} ${v} removido do aparelho.`);return}if(U.loading[k]!=null)return;
@@ -527,12 +527,13 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 async function openPdf(){const o=U.rd;const w=W(o.id);const vol=w.vols.find(x=>x.v===o.v)||w.vols[0];o.v=vol.v;o.mode=modeFor(w);const r=$('reader');r.style.background=rdBg();
 r.innerHTML=`<div class="rmenu on"><div class="rtop2"><button class="rbtn" data-act="rclose" aria-label="Voltar">←</button><div class="rtt"><b>${esc(w.t)}</b><span>${w.k!=='livro'?unit(w)+' '+o.v:''}</span></div></div></div><div class="stage2"><p id="rload" class="rload">Abrindo…</p></div>`;r.classList.add('show');keepAwake(true);
 try{if(!window.pdfjsLib)throw new Error('O leitor de PDF não carregou. Abra o app com internet uma vez.');pdfjsLib.GlobalWorkerOptions.workerSrc=`https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFV}/pdf.worker.min.js`;
+const slow=setTimeout(()=>{const l=$('rload');if(l&&U.rd===o&&/^(Abrindo|Carregando)/.test(l.textContent))l.textContent='Ainda abrindo… Se não abrir, toque em “Conectar ao Drive” (o acesso pode ter expirado) e tente de novo.'},20000);
 let buf=await idb.get('pdf',vol.id).catch(()=>null);let doc;
 if(buf)doc=await pdfjsLib.getDocument({data:new Uint8Array(buf.slice?buf.slice(0):buf)}).promise;
 else{if(!navigator.onLine)throw new Error('Sem internet e esse volume não está baixado.');
-if(!vol.zip&&vol.size){doc=await rangeDoc(vol,true);doc.getData().then(d=>keepTmp(vol,d.buffer.slice(d.byteOffset,d.byteOffset+d.byteLength))).catch(()=>{})}
+if(!vol.zip&&vol.size){const small=vol.size<=BIG;const l0=$('rload');if(l0)l0.textContent='Abrindo… lendo o índice do PDF';doc=await rangeDoc(vol,small,true);if(small)doc.getData().then(d=>keepTmp(vol,d.buffer.slice(d.byteOffset,d.byteOffset+d.byteLength))).catch(()=>{})}
 else{buf=await volBytes(vol,p=>{const l=$('rload');if(l)l.textContent=`Carregando ${p}%`});keepTmp(vol,buf);doc=await pdfjsLib.getDocument({data:new Uint8Array(buf.slice(0))}).promise}}
-if(U.rd!==o){doc.destroy&&doc.destroy();return}rolling(w,vol);if(U.rd!==o)return;o.doc=doc;o.total=doc.numPages;
+clearTimeout(slow);if(U.rd!==o){doc.destroy&&doc.destroy();return}setTimeout(()=>{if(U.rd===o)rolling(w,vol)},6000);if(U.rd!==o)return;o.doc=doc;o.total=doc.numPages;
 if(vol.pages!==doc.numPages){vol.pages=doc.numPages;const kn=w.vols.filter(x=>x.pages);w.pp=Math.round(kn.reduce((s,x)=>s+x.pages,0)/kn.length);save()}
 if(!U.cov[vol.id])coverFromDoc(vol.id,doc).then(()=>{}).catch(()=>{});
 o.pg=Math.max(1,Math.min(o.total,o.pg||1));U.menu=false;buildReader()}catch(e){const l=$('rload');if(l)l.textContent=e.message}}
@@ -626,9 +627,42 @@ const seen=new IntersectionObserver(es=>es.forEach(e=>{if(o.webReady&&e.isInters
 const el=st.querySelector(`[data-pn="${o.pg}"]`);if(el)st.scrollTop=el.offsetTop-st.offsetTop;setTimeout(()=>{o.webReady=1},700)}
 /* Capas tiradas dos próprios PDFs */
 async function fetchRange(id,a,b){const ac=new AbortController();const r=await gd(`files/${id}?alt=media`,{headers:{Range:`bytes=${a}-${b}`},signal:ac.signal});if(r.status!==206){ac.abort();throw new Error('sem_range')}return new Uint8Array(await r.arrayBuffer())}
-async function rangeDoc(vol,auto){const len=vol.size;const CH=auto?1048576:262144;if(!len)throw new Error('sem_tamanho');const first=await fetchRange(vol.id,0,Math.min(len,CH)-1);
-const tr=new pdfjsLib.PDFDataRangeTransport(len,first);tr.requestDataRange=(b,e)=>{const go=n=>fetchRange(vol.id,b,e-1).then(d=>tr.onDataRange(b,d)).catch(()=>{if(n<3)setTimeout(()=>go(n+1),600*(n+1))});go(0)};
-return pdfjsLib.getDocument({range:tr,length:len,disableAutoFetch:!auto,disableStream:true,rangeChunkSize:CH}).promise}
+/* Leitura de PDF por pedaços, com "esqueleto" baixado em paralelo.
+   O pdf.js percorre os objetos de todas as páginas um por um antes de mostrar a 1ª; num PDF de 100 MB
+   isso vira centenas de idas e voltas ao Drive. Aqui lemos a tabela xref, achamos os objetos pequenos
+   (páginas, árvore de páginas) e baixamos todos de uma vez, em paralelo. */
+async function rangeDoc(vol,auto,big){const len=vol.size;if(!len)throw new Error('sem_tamanho');const CH=32768;const cache=new Map();const inflight=new Map();
+const fetchRun=(c0,c1)=>{const k=c0+'-'+c1;if(inflight.has(k))return inflight.get(k);const go=n=>fetchRange(vol.id,c0*CH,Math.min(len,(c1+1)*CH)-1).catch(e=>{if(n<3)return new Promise(r=>setTimeout(r,500*(n+1))).then(()=>go(n+1));throw e});
+const p=go(0).then(d=>{for(let c=c0;c<=c1;c++)cache.set(c,d.subarray((c-c0)*CH,Math.min(d.length,(c-c0+1)*CH)));inflight.delete(k);return d});inflight.set(k,p);return p};
+const ensure=async(c0,c1)=>{const runs=[];let a=null;for(let c=c0;c<=c1;c++){if(!cache.has(c)){if(a==null)a=c}else if(a!=null){runs.push([a,c-1]);a=null}}if(a!=null)runs.push([a,c1]);await Promise.all(runs.map(([x,y])=>fetchRun(x,y)))};
+const read=async(a,b)=>{const c0=Math.floor(a/CH),c1=Math.floor((Math.min(len,b)-1)/CH);await ensure(c0,c1);const out=new Uint8Array(Math.min(len,b)-a);for(let c=c0;c<=c1;c++){const d=cache.get(c),s0=c*CH;const from=Math.max(a,s0),to=Math.min(b,s0+d.length);out.set(d.subarray(from-s0,to-s0),from-a)}return out};
+const nCh=Math.ceil(len/CH);const skel=pdfSkeleton(len,read,CH,nCh,ensure).catch(()=>{});
+const first=await read(0,Math.min(len,CH));
+const tr=new pdfjsLib.PDFDataRangeTransport(len,first);tr.requestDataRange=(b,e)=>{read(b,e).then(d=>tr.onDataRange(b,d)).catch(()=>{})};
+const doc=await pdfjsLib.getDocument({range:tr,length:len,disableAutoFetch:!auto,disableStream:true,rangeChunkSize:CH}).promise;doc._skel=skel;return doc}
+async function pdfSkeleton(len,read,CH,nCh,ensure){const td=new TextDecoder('latin1');const tail=td.decode(await read(Math.max(0,len-32768),len));
+const mm=[...tail.matchAll(/startxref\s+(\d+)/g)].pop();if(!mm)return;let off=+mm[1];const offs=[];const seen=new Set();
+for(let k=0;k<10&&off>0&&off<len&&!seen.has(off);k++){seen.add(off);let head=await read(off,Math.min(len,off+65536));let s=td.decode(head);
+ if(/^\s*xref/.test(s)){let i=s.indexOf('xref')+4;const ws=()=>{while(i<s.length&&/\s/.test(s[i]))i++};
+  for(let g=0;g<5000;g++){ws();if(s.startsWith('trailer',i))break;const m=/^(\d+)\s+(\d+)/.exec(s.slice(i,i+40));if(!m)break;i+=m[0].length;ws();const cnt=+m[2];
+   if(i+cnt*20>s.length){head=await read(off,Math.min(len,off+i+cnt*20+4096));s=td.decode(head)}
+   for(let e=0;e<cnt;e++){const ent=s.substr(i+e*20,20);if(ent[17]==='n')offs.push(+ent.slice(0,10))}i+=cnt*20}
+  const tr=s.slice(i,i+4000);const pv=/\/Prev\s+(\d+)/.exec(tr);off=pv?+pv[1]:0}
+ else{const d0=s.indexOf('<<'),st=s.indexOf('stream',d0);if(d0<0||st<0)break;const dict=s.slice(d0,st);
+  const W=(/\/W\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s*\]/.exec(dict)||[]).slice(1).map(Number);const L=+((/\/Length\s+(\d+)(?!\s+\d+\s+R)/.exec(dict)||[])[1]||0);if(W.length<3||!L)break;
+  const size=+((/\/Size\s+(\d+)/.exec(dict)||[])[1]||0);const idx=((/\/Index\s*\[([\d\s]+)\]/.exec(dict)||[])[1]||('0 '+size)).trim().split(/\s+/).map(Number);
+  let ds=st+6;if(s[ds]==='\r')ds++;if(s[ds]==='\n')ds++;const raw=await read(off+ds,off+ds+L);let data=raw;
+  if(/FlateDecode/.test(dict))data=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+  const pr=+((/\/Predictor\s+(\d+)/.exec(dict)||[])[1]||1),cols=+((/\/Columns\s+(\d+)/.exec(dict)||[])[1]||(W[0]+W[1]+W[2]));const rw=W[0]+W[1]+W[2];
+  if(pr>=10){const out=new Uint8Array(Math.floor(data.length/(cols+1))*cols);let prev=new Uint8Array(cols);for(let r=0;r*(cols+1)<data.length&&(r+1)*cols<=out.length;r++){const f=data[r*(cols+1)];const row=data.subarray(r*(cols+1)+1,(r+1)*(cols+1));const cur=out.subarray(r*cols,(r+1)*cols);
+   for(let x=0;x<cols;x++){const a=x>0?cur[x-1]:0,up=prev[x],c=x>0?prev[x-1]:0;let v=row[x];if(f===1)v+=a;else if(f===2)v+=up;else if(f===3)v+=(a+up)>>1;else if(f===4){const p=a+up-c,pa=Math.abs(p-a),pb=Math.abs(p-up),pc=Math.abs(p-c);v+=(pa<=pb&&pa<=pc)?a:(pb<=pc?up:c)}cur[x]=v&255}prev=cur}data=out}
+  const num=(o,n)=>{let v=0;for(let q=0;q<n;q++)v=v*256+data[o+q];return v};let n=0;for(let p=0;p<idx.length;p+=2)n+=idx[p+1];
+  for(let e=0;e<n&&(e+1)*rw<=data.length;e++){const t=W[0]?num(e*rw,W[0]):1;if(t===1)offs.push(num(e*rw+W[0],W[1]))}
+  const pv=/\/Prev\s+(\d+)/.exec(dict);off=pv?+pv[1]:0}}
+if(!offs.length)return;const so=[...new Set(offs)].filter(o=>o>0&&o<len).sort((a,b)=>a-b);const want=new Set();
+for(let q=0;q<so.length;q++){const o=so[q],nx=q+1<so.length?so[q+1]:len;if(nx-o<=98304){const c0=Math.floor(o/CH),c1=Math.floor((nx-1)/CH);for(let c=c0;c<=c1;c++)want.add(c)}}
+const list=[...want].sort((a,b)=>a-b).slice(0,1500);const runs=[];list.forEach(c=>{const r=runs[runs.length-1];if(r&&c-r[1]<=2)r[1]=c;else runs.push([c,c])});
+let qi=0;const worker=async()=>{while(qi<runs.length){const r=runs[qi++];await ensure(r[0],r[1]).catch(()=>{})}};await Promise.all(Array.from({length:8},worker))}
 function domColor(c){const x=c.getContext('2d',{willReadFrequently:true});const d=x.getImageData(0,0,c.width,c.height).data;const b={};const st=Math.max(4,Math.floor(d.length/4/4000))*4;
 for(let i=0;i<d.length;i+=st){const r=d[i],g=d[i+1],bl=d[i+2];const mx=Math.max(r,g,bl),mn=Math.min(r,g,bl);if(mx>235&&mn>215)continue;if(mx<25)continue;const sat=mx-mn;const k=(r>>5)+','+(g>>5)+','+(bl>>5);const e=b[k]||(b[k]={n:0,r:0,g:0,b:0});const wgt=1+sat/40;e.n+=wgt;e.r+=r*wgt;e.g+=g*wgt;e.b+=bl*wgt}
 const top=Object.values(b).sort((a,c)=>c.n-a.n)[0];if(!top)return'#7D1023';let[r,g,bl]=[top.r/top.n,top.g/top.n,top.b/top.n];const lum=.3*r+.59*g+.11*bl;if(lum>150){const f=150/lum;r*=f;g*=f;bl*=f}
@@ -643,7 +677,7 @@ function queueCovers(vols,front){vols.forEach(v=>{if(!U.cov[v.id]&&!covQ.include
 async function runCovers(){if(covRun)return;covRun=true;let n=0;while(covQ.length&&online()){if(!tok||Date.now()>tokExp-60000)break;const v=covQ.shift();if((U.covFail[v.id]||0)>=2)continue;try{await genCover(v);n++;if(n%3===0)render()}catch(e){U.covFail[v.id]=(U.covFail[v.id]||0)+1;if(e.message==='sem_range'){U.noRange=1;break}}}covRun=false;if(n)render()}
 function wantFileCovers(){if(!online())return;S.lib.filter(w=>w.vols&&!w.cap&&capaSrc(w)==='arquivo').forEach(w=>queueCovers(w.vols.slice(0,1)));mdAll()}
 const capaSrc=w=>S.covers[w.id]?'personalizada':((S.ovr[w.id]||{}).capa||S.set.capaPadrao);
-const volCover=(w,v)=>{if(S.covers[w.id])return S.covers[w.id];const src=capaSrc(w);const fv=w.vols&&(w.vols.find(x=>x.v===v)||w.vols[0]);const f=fv&&U.cov[fv.id]&&U.cov[fv.id].img;const md=fv?mdCov(w,fv.v):null;const site=w.cover&&/^https:\/\//.test(w.cover)?w.cover:null;const pref=w.cap?capPref(w):src;return pref==='site'?(md||f||site):(f||md||site)};
+const volCover=(w,v)=>{if(S.covers[w.id])return S.covers[w.id];const src=capaSrc(w);const fv=w.vols&&(w.vols.find(x=>x.v===v)||w.vols[0]);const f=fv&&U.cov[fv.id]&&U.cov[fv.id].img;const md=fv?mdCov(w,fv.v):null;const site=w.cover&&/^https:\/\//.test(w.cover)?w.cover:null;const ex=(S.ovr[w.id]||{}).capa;if(ex==='site')return md||site||null;if(ex==='arquivo')return f||null;return w.cap?(md||f||site):(f||md||site)};
 const serColor=w=>{const f=w.vols&&w.vols[0]&&U.cov[w.vols[0].id];return capaSrc(w)!=='site'&&f?f.color:w.c};
 /* Estante em módulos agrupados */
 function groupsOf(list){const g=U.group||'tipo';const map=new Map();const add=(k,w)=>{if(!map.has(k))map.set(k,[]);map.get(k).push(w)};
@@ -730,6 +764,7 @@ addEventListener('resize',()=>{clearTimeout(U.rz);U.rz=setTimeout(()=>{if(U.rd&&
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 addEventListener('online',()=>offl());addEventListener('offline',()=>offl());
 
+if(location.hostname==='localhost')window.__est={tok:(t,e)=>{tok=t;tokExp=e},S,U};
 const rstep=()=>(U.rmode==='rtl'||U.rmode==='manga')?2:1;
 render();
 }
