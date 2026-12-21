@@ -323,6 +323,8 @@ td.nw{white-space:nowrap}
 .stage2{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
 .stage2.scroll{overflow:auto;align-items:flex-start}
 .stage2.web{display:block;overflow-y:auto;text-align:center}
+.stage2:not(.web){touch-action:none}.stage2.scroll{justify-content:flex-start}.stage2.scroll .pgs{margin:0 auto}
+.pgs{will-change:transform}.rzoom{display:inline-flex;gap:4px}.rzoom .rbtn{min-width:42px}
 .stage2.web .wpg{margin:0 auto;background:transparent}
 .pgs{display:flex;align-items:center;justify-content:center;gap:2px;margin:auto}
 .pgs canvas{display:block;box-shadow:0 0 0 1px rgba(0,0,0,.2)}
