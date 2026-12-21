@@ -1,4 +1,4 @@
-const APPV='2026-12-21d';
+const APPV='2026-12-21e';
 
 {
 const BASE=[
@@ -171,7 +171,11 @@ const best=list.find(m=>names(m).includes(nq))||list.find(m=>names(m).some(n=>n.
 async function mdVolumes(w){try{const id=await kitsuFind(w);if(!id)return false;const want=Math.max(...vlist(w));const vm={};let off=0,last=0;
 while(off<4000){const j=await(await fetch(`https://kitsu.app/api/edge/manga/${id}/chapters?page[limit]=20&page[offset]=${off}&sort=number&fields[chapters]=number,volumeNumber`)).json();const d=j.data||[];if(!d.length)break;
 d.forEach(c=>{const a=c.attributes||{};if(a.number!=null&&a.volumeNumber){const k=String(a.number);if(vm[k]==null)vm[k]=String(a.volumeNumber)}last=Math.max(last,+a.number||0)});off+=20;if(last>=want)break;await sleep(120)}
-if(!Object.keys(vm).length)return false;w.vm=vm;return true}catch(e){return false}}
+const pairs=Object.entries(vm).map(([c,v])=>[+c,+v]).filter(p=>p[1]>0).sort((x,y)=>x[0]-y[0]);const ok={};let mv=0,lc=0;
+pairs.forEach(([c,v])=>{if(v>=mv&&v<=mv+3){ok[String(c)]=String(v);mv=v;lc=c}});
+const n=Object.keys(ok).length;if(!n)return false;const v0=Math.max(1,mv-20);const c0=Math.min(...Object.entries(ok).filter(([c,v])=>+v>=v0).map(([c])=>+c));const avg=Math.max(5,(lc-c0+1)/Math.max(1,mv-v0+1));w.vmEst=null;
+vlist(w).forEach(c=>{if(ok[String(c)]==null&&c>lc){const e=mv+Math.ceil((c-lc)/avg);ok[String(c)]=String(e);if(!w.vmEst||e<w.vmEst)w.vmEst=e}});
+w.vm=ok;return true}catch(e){return false}}
 /* capa de cada volume (Open Library) */
 async function mdCovers(w){try{const q=serQ(w);const j=await(await fetch('https://openlibrary.org/search.json?fields=title,cover_i,language&limit=1000&q='+encodeURIComponent(q+' vol'))).json();const nq=cmp(q);const map={};
 (j.docs||[]).forEach(d=>{if(!d.cover_i||!d.title)return;const t=normT(d.title);if(!cmp(d.title).startsWith(nq))return;const x=/(?:^| )(?:vol|volume|v|tomo|no)\.? ?(\d{1,3})\b/.exec(t.slice(normT(q).length))||/^ ?(\d{1,3})\b/.exec(t.slice(normT(q).length));if(!x)return;const k=String(+x[1]);const pt=(d.language||[]).includes('por');if(!map[k]||pt&&!map[k].pt)map[k]={u:`https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg`,pt}});
@@ -199,7 +203,7 @@ $('main').innerHTML=`<button data-act="back" style="margin-bottom:16px">← Bibl
 <div class="acts"><button class="pri" data-act="read" data-id="${w.id}" data-v="${p?p.v:vlist(w)[0]}">${p?'Continuar Cap. '+p.v:'Começar'}</button><button data-act="cvr" data-id="${w.id}">Trocar capa</button><button data-act="metaone" data-id="${w.id}">Atualizar dados</button>${resetBtn(w)}</div>${capSeg(w)}</div></div>
 <div class="card" style="margin-bottom:16px"><h2 class="cap" style="font-size:22px">Conferência dos capítulos</h2>
 <p class="small" style="margin:6px 0 0">${rep.miss?`<b style="color:var(--wine)">Faltam ${rep.miss} capítulo${rep.miss>1?'s':''}</b> entre 1 e ${rep.top}: ${esc(rep.txt.length>400?rep.txt.slice(0,400)+'…':rep.txt)}`:`<b style="color:#4F7A3A">Completo:</b> todos os capítulos de 1 a ${rep.top}.`}${rep.dup?` · ${rep.dup} capítulo${rep.dup>1?'s':''} repetido${rep.dup>1?'s':''}.`:''}${rep.pub>rep.maxHave?` · Já foram publicados capítulos até o ${rep.pub}; do ${rep.maxHave+1} em diante ainda não está no Drive.`:''}</p>
-<p class="small" style="margin:6px 0 0">${w.vm?'Volumes organizados com os dados do MangaDex.':'Ainda sem a divisão oficial por volume; mostrando em blocos de 10 capítulos.'}</p></div>
+<p class="small" style="margin:6px 0 0">${w.vm?'Volumes organizados com os dados do Kitsu'+(w.vmEst?` (a partir do Vol. ${w.vmEst} a divisão é estimada, porque o Kitsu ainda não tem esses volumes)`:'')+'. Capas por volume: Open Library.':'Ainda sem a divisão oficial por volume; mostrando em blocos de 10 capítulos.'}</p></div>
 <div class="lib">${rows.map(r=>`<div class="vrow">${r.map(g=>{const d=done(g);const cur=p&&g.chs.includes(p.v);return`<div><div data-act="svol" data-v="${esc(g.key)}" style="cursor:pointer" role="button" tabindex="0" aria-label="Abrir ${esc(g.label)}">${cover(w,{v:g.chs[0],rb:cur,read:d===g.chs.length})}</div><div class="mini"><i style="width:${Math.round(d/g.chs.length*100)}%"></i></div><div class="vcap"><span>${esc(g.label)}</span><span>${g.chs.length} cap${g.chs.length>1?'s':''}</span></div></div>`}).join('')}</div><div class="plank" style="margin-bottom:10px"></div>`).join('')}</div>`}
 function series(){const w=W(U.series);const p=S.prog[w.id];
 let gsel=null;if(w.k==='manga'&&w.vols&&!w.vcov&&!U.vcTry[w.id]&&navigator.onLine){U.vcTry[w.id]=1;mdCovers(w).then(ok=>{if(ok){save();render()}})}if(w.cap&&w.vols){if(!w.vm&&!U.vmTry[w.id]){U.vmTry[w.id]=1;mdVolumes(w).then(ok=>{if(ok){save();if(U.series===w.id)render()}})}if(U.svol==null)return seriesVolumes(w,p);gsel=volGroups(w).find(g=>g.key===U.svol);if(!gsel){U.svol=null;return seriesVolumes(w,p)}}
@@ -390,7 +394,7 @@ function micToggle(){if(!dict)return;if(listening){dict.stop().catch(()=>{});ret
 const SCOPES='https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata';
 S.cfg=S.cfg||{};S.cfg.clientId=S.cfg.clientId||'691017462583-qt85ldlka7fm70edicm5s7rb17o40o2h.apps.googleusercontent.com';S.lib=S.lib||[];S.ovr=S.ovr||{};Object.keys(S.dl||{}).forEach(k=>{if(/^[a-z]{2}-\d+$/.test(k))delete S.dl[k]});
 function rebuildWorks(){(S.lib||[]).forEach(w=>{if(w.k0==null)w.k0=w.k;const o=(S.ovr||{})[w.id]||{};const k=o.k||w.k0;w.web=k==='webtoon'||(!o.k&&w.web0);w.k=k==='webtoon'?'manga':k});WORKS=[...(S.lib.length?S.lib:BASE),...S.extra]}
-(S.lib||[]).forEach(w=>{if(w.mdV!==3){delete w.mdId;delete w.kId;delete w.vcov;delete w.vm;delete w.mdMax;delete w.mdAt;w.mdV=3}});rebuildWorks();setTimeout(()=>{try{mdAll()}catch(e){}},1500);
+(S.lib||[]).forEach(w=>{if(w.mdV!==4){delete w.mdId;delete w.kId;delete w.vcov;delete w.vm;delete w.mdMax;delete w.mdAt;w.mdV=4}});rebuildWorks();setTimeout(()=>{try{mdAll()}catch(e){}},1500);
 const vkey=(w,v)=>w.vols?(w.vols.find(x=>x.v===v)||{}).id:null;
 const vlist=w=>w.vols?w.vols.map(x=>x.v):Array.from({length:w.n||1},(_,i)=>i+1);
 function toast(msg){let t=$('toast');if(!t){t=document.createElement('div');t.id='toast';t.className='toast';document.body.append(t)}t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3800)}
