@@ -1,4 +1,4 @@
-const APPV='2026-12-22e';
+const APPV='2026-12-22f';
 const pdfReady=()=>Promise.race([window.__pdfReady||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
 const PDFX={wasmUrl:new URL('./',location.href).href,isEvalSupported:false};
 
@@ -424,19 +424,19 @@ const kindOf=n=>{n=n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');retur
 const serKey=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b(zips?|pdfs?|rar|cbz|parte?|pt|vol(ume)?s?|cap(itulos)?|\d+)\b/g,' ').replace(/[^a-z]+/g,' ').trim();
 function mergeSeries(lib){const out=[],by={};lib.forEach(w=>{if(!w.vols||!w.cap){out.push(w);return}const k=serKey(w.t);w.t=w.t.replace(/\s*\b(zips?|pdfs?)\b\s*/gi,' ').replace(/\s+\d+\s*$/,'').trim()||w.t;
 if(!by[k]){by[k]=w;out.push(w);return}const m=by[k];const have=new Set(m.vols.map(x=>x.v));w.vols.forEach(x=>{if(!have.has(x.v)){m.vols.push(x);have.add(x.v)}});m.vols.sort((a,b)=>a.v-b.v);m.n=m.vols.length});return out}
-const clean=n=>n.replace(/\.pdf$/i,'').replace(/[_]+/g,' ').replace(/\s+/g,' ').trim();
+const clean=n=>n.replace(/\.pdf$/i,'').replace(/^\s*\d{1,3}\s*[-–.]\s+(?=\D)/,'').replace(/[_]+/g,' ').replace(/\s+/g,' ').trim();
 const PAL=['#8E1B2E','#4C5560','#C9702A','#5E6B4E','#2F5D50','#2C2B3A','#8A3C5C','#6B3F2A','#A8742F','#3B3F46','#2D5C7A','#7A4A2C'];
 const colorFor=s=>PAL[[...s].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7)%PAL.length];
 const volNum=(name,i)=>{const n=clean(name);const m=n.match(/(?:vol(?:ume)?|v|#|ed(?:i[cç][aã]o)?|n[ºo°]?|cap(?:[ií]tulo)?)\.?\s*(\d+(?:\.\d+)?)/i)||n.match(/(\d+(?:\.\d+)?)(?!.*\d)/);return m?parseFloat(m[1]):i+1};
 async function scan(){if(!S.cfg.rootId){toast('Escolha a pasta da biblioteca primeiro.');return}
 U.scan='Lendo pastas…';render();try{const old=Object.fromEntries(S.lib.map(w=>[w.id,w]));const lib=[];
-const top=await listQ(`'${S.cfg.rootId}' in parents and trashed=false`);
-const addSeries=async(f,k)=>{const all=await listQ(`'${f.id}' in parents and trashed=false`);let fs=all.filter(x=>x.mimeType==='application/pdf'||/\.pdf$/i.test(x.name)).map(x=>({id:x.id,name:x.name,size:+x.size||0}));
+const top=await listQ(`'${S.cfg.rootId}' in parents and trashed=false`);try{const rr=await gd(`files/${S.cfg.rootId}?fields=name`);const rj=await rr.json();if(rj.name)S.cfg.rootName=rj.name}catch(e){}
+const addSeries=async(f,k,col,depth=0)=>{const all=await listQ(`'${f.id}' in parents and trashed=false`);const subs=all.filter(x=>x.mimeType===FOLDER);let fs=all.filter(x=>x.mimeType==='application/pdf'||/\.pdf$/i.test(x.name)).map(x=>({id:x.id,name:x.name,size:+x.size||0}));
 for(const z of all.filter(x=>/zip/i.test(x.mimeType)||/\.zip$/i.test(x.name))){U.scan='Lendo o ZIP '+z.name+'…';render();try{(await listZip(z)).forEach((e,i)=>fs.push({id:z.id+'#'+e.off,name:e.name,size:e.usize,zip:{fid:z.id,off:e.off,csize:e.csize,method:e.method}}))}catch(err){toast(err.message)}}
-fs.sort((a,b)=>baseName(a.name).localeCompare(baseName(b.name),'pt',{numeric:true}));if(!fs.length)return;
+fs.sort((a,b)=>baseName(a.name).localeCompare(baseName(b.name),'pt',{numeric:true}));if(depth<4)for(const sf of subs){U.scan='Lendo '+sf.name+'…';render();await addSeries(sf,kindOf(sf.name)||k,fs.length?(col||null):clean(f.name).replace(/\s*@\S+/g,''),depth+1)}if(!fs.length)return;
 let vols=fs.map((x,i)=>({v:volNum(baseName(x.name),i),id:x.id,name:baseName(x.name),size:x.size,zip:x.zip}));if(new Set(vols.map(x=>x.v)).size<vols.length)vols=vols.map((x,i)=>({...x,v:i+1}));vols.sort((a,b)=>a.v-b.v);
 const o=old['d_'+f.id]||{};vols.forEach(x=>{const ov=(o.vols||[]).find(y=>y.id===x.id);if(ov&&ov.pages)x.pages=ov.pages});
-const isCap=vols.length>150||vols.slice(0,5).some(x=>/cap[ií]tulo|cap\.?\s*\d|chapter|ch\.?\s*\d/i.test(x.name));lib.push({...o,cap:isCap,id:'d_'+f.id,t:o.tt||clean(f.name),k:k==='webtoon'?'manga':k,k0:k==='webtoon'?'manga':k,web0:k==='webtoon',n:vols.length,vols,src:'drive',c:o.c||colorFor(f.name),a:o.a||'',g:o.g||'Sem gênero',pp:o.pp||(k==='hq'?32:k==='livro'?300:190)})};
+const isCap=vols.length>150||vols.slice(0,5).some(x=>/cap[ií]tulo|cap\.?\s*\d|chapter|ch\.?\s*\d/i.test(x.name));lib.push({...o,cap:isCap,id:'d_'+f.id,t:o.tt||clean(f.name),k:k==='webtoon'?'manga':k,k0:k==='webtoon'?'manga':k,web0:k==='webtoon',n:vols.length,vols,src:'drive',c:o.c||colorFor(f.name),a:o.a||'',g:o.g||col||'Sem gênero',col:col||o.col||null,pp:o.pp||(k==='hq'?32:k==='livro'?300:190)})};
 const addFile=(x,k)=>{const o=old['f_'+x.id]||{};lib.push({...o,id:'f_'+x.id,t:o.tt||clean(x.name),k:k==='webtoon'?'manga':k,k0:k==='webtoon'?'manga':k,web0:k==='webtoon',n:1,vols:[{v:1,id:x.id,name:x.name,size:+x.size||0,pages:o.vols?.[0]?.pages}],src:'drive',c:o.c||colorFor(x.name),a:o.a||'',g:o.g||'Sem gênero',pp:o.pp||(k==='livro'?300:k==='hq'?32:190)})};
 for(const f of top){const k=kindOf(f.name);if(f.mimeType===FOLDER){U.scan='Lendo '+f.name+'…';render();
 if(k){const ch=await listQ(`'${f.id}' in parents and trashed=false`);for(const c of ch){if(c.mimeType===FOLDER)await addSeries(c,k);else if(c.mimeType==='application/pdf')addFile(c,k)}}
