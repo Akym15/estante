@@ -1,4 +1,6 @@
-const APPV='2026-12-21h';
+const APPV='2026-12-22a';
+const pdfReady=()=>Promise.race([window.__pdfReady||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
+const PDFX={wasmUrl:new URL('./',location.href).href,isEvalSupported:false};
 
 {
 const BASE=[
@@ -168,9 +170,11 @@ async function kitsuFind(w){if(w.kId)return w.kId;const q=serQ(w);const j=await(
 const list=j.data||[];const names=m=>{const a=m.attributes||{};return[a.canonicalTitle,...Object.values(a.titles||{}),...(a.abbreviatedTitles||[])].filter(Boolean).map(cmp)};
 const best=list.find(m=>names(m).includes(nq))||list.find(m=>names(m).some(n=>n.startsWith(nq)))||list[0];if(best)w.kId=best.id;return w.kId||null}
 /* capítulo -> volume (Kitsu) */
-async function mdVolumes(w){try{const id=await kitsuFind(w);if(!id)return false;const want=Math.max(...vlist(w));const vm={};let off=0,last=0;
-while(off<4000){const j=await(await fetch(`https://kitsu.app/api/edge/manga/${id}/chapters?page[limit]=20&page[offset]=${off}&sort=number&fields[chapters]=number,volumeNumber`)).json();const d=j.data||[];if(!d.length)break;
-d.forEach(c=>{const a=c.attributes||{};if(a.number!=null&&a.volumeNumber){const k=String(a.number);if(vm[k]==null)vm[k]=String(a.volumeNumber)}last=Math.max(last,+a.number||0)});off+=20;if(last>=want)break;await sleep(120)}
+async function mdVolumes(w){try{const id=await kitsuFind(w);if(!id)return false;const want=Math.max(...vlist(w));const vm={};
+const page=off=>fetch(`https://kitsu.app/api/edge/manga/${id}/chapters?page[limit]=20&page[offset]=${off}&sort=number&fields[chapters]=number,volumeNumber`).then(r=>r.json()).then(j=>j.data||[]).catch(()=>[]);
+const offs=[];for(let o=0;o<Math.min(4000,want+60);o+=20)offs.push(o);let qi=0;
+const wk=async()=>{while(qi<offs.length){const d=await page(offs[qi++]);d.forEach(c=>{const a=c.attributes||{};if(a.number!=null&&a.volumeNumber){const k=String(a.number);if(vm[k]==null)vm[k]=String(a.volumeNumber)}})}};
+await Promise.all(Array.from({length:6},wk));if(!Object.keys(vm).length)return false;
 const pairs=Object.entries(vm).map(([c,v])=>[+c,+v]).filter(p=>p[1]>0).sort((x,y)=>x[0]-y[0]);const ok={};let mv=0,lc=0;
 pairs.forEach(([c,v])=>{if(v>=mv&&v<=mv+3){ok[String(c)]=String(v);mv=v;lc=c}});
 const n=Object.keys(ok).length;if(!n)return false;const v0=Math.max(1,mv-20);const c0=Math.min(...Object.entries(ok).filter(([c,v])=>+v>=v0).map(([c])=>+c));const avg=Math.max(5,(lc-c0+1)/Math.max(1,mv-v0+1));w.vmEst=null;
@@ -526,13 +530,13 @@ let wake=null;async function keepAwake(on){try{if(on&&L().telaLigada&&navigator.
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&U.rd&&U.rd.doc)keepAwake(true)});
 async function openPdf(){const o=U.rd;const w=W(o.id);const vol=w.vols.find(x=>x.v===o.v)||w.vols[0];o.v=vol.v;o.mode=modeFor(w);const r=$('reader');r.style.background=rdBg();
 r.innerHTML=`<div class="rmenu on"><div class="rtop2"><button class="rbtn" data-act="rclose" aria-label="Voltar">←</button><div class="rtt"><b>${esc(w.t)}</b><span>${w.k!=='livro'?unit(w)+' '+o.v:''}</span></div></div></div><div class="stage2"><p id="rload" class="rload">Abrindo…</p></div>`;r.classList.add('show');keepAwake(true);
-try{if(!window.pdfjsLib)throw new Error('O leitor de PDF não carregou. Abra o app com internet uma vez.');pdfjsLib.GlobalWorkerOptions.workerSrc=`https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFV}/pdf.worker.min.js`;
+try{await pdfReady();if(!window.pdfjsLib)throw new Error('O leitor de PDF não carregou. Abra o app com internet uma vez.');
 const slow=setTimeout(()=>{const l=$('rload');if(l&&U.rd===o&&/^(Abrindo|Carregando)/.test(l.textContent))l.textContent='Ainda abrindo… Se não abrir, toque em “Conectar ao Drive” (o acesso pode ter expirado) e tente de novo.'},20000);
 let buf=await idb.get('pdf',vol.id).catch(()=>null);let doc;
-if(buf)doc=await pdfjsLib.getDocument({data:new Uint8Array(buf.slice?buf.slice(0):buf)}).promise;
+if(buf)doc=await pdfjsLib.getDocument({...PDFX,data:new Uint8Array(buf.slice?buf.slice(0):buf)}).promise;
 else{if(!navigator.onLine)throw new Error('Sem internet e esse volume não está baixado.');
 if(!vol.zip&&vol.size){const small=vol.size<=BIG;const l0=$('rload');if(l0)l0.textContent='Abrindo… lendo o índice do PDF';doc=await rangeDoc(vol,small,true);if(small)doc.getData().then(d=>keepTmp(vol,d.buffer.slice(d.byteOffset,d.byteOffset+d.byteLength))).catch(()=>{})}
-else{buf=await volBytes(vol,p=>{const l=$('rload');if(l)l.textContent=`Carregando ${p}%`});keepTmp(vol,buf);doc=await pdfjsLib.getDocument({data:new Uint8Array(buf.slice(0))}).promise}}
+else{buf=await volBytes(vol,p=>{const l=$('rload');if(l)l.textContent=`Carregando ${p}%`});keepTmp(vol,buf);doc=await pdfjsLib.getDocument({...PDFX,data:new Uint8Array(buf.slice(0))}).promise}}
 clearTimeout(slow);if(U.rd!==o){doc.destroy&&doc.destroy();return}setTimeout(()=>{if(U.rd===o)rolling(w,vol)},6000);if(U.rd!==o)return;o.doc=doc;o.total=doc.numPages;
 if(vol.pages!==doc.numPages){vol.pages=doc.numPages;const kn=w.vols.filter(x=>x.pages);w.pp=Math.round(kn.reduce((s,x)=>s+x.pages,0)/kn.length);save()}
 if(!U.cov[vol.id])coverFromDoc(vol.id,doc).then(()=>{}).catch(()=>{});
@@ -570,7 +574,7 @@ await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;const kx
 if(L().cortar&&(sc==='tela'||sc==='livre')){const g=Math.min(BW/cw,BH/ch)*z;cw*=g;ch*=g}
 c.style.width=cw+'px';c.style.height=ch+'px';o.ms=Math.round(performance.now()-t0);return c})();
 o.rc.set(k,p);p.catch(()=>o.rc.delete(k));while(o.rc.size>10)o.rc.delete(o.rc.keys().next().value);return p}
-function prefetchPgs(o,st){if(!o||!o.doc||isWeb(o.mode)||o.endScreen)return;const two=o.shown>1;const BW=(st.clientWidth-(two?2:0))/(two?2:1),BH=st.clientHeight;const ns=[];
+function prefetchPgs(o,st){if(!o||!o.doc||isWeb(o.mode)||o.endScreen)return;const two=spreadOn();const BW=(st.clientWidth-(two?2:0))/(two?2:1),BH=st.clientHeight;const ns=[];
 for(let i=1;i<=(two?4:3);i++)ns.push(o.pg+(o.shown||1)-1+i);ns.push(o.pg-1);if(two)ns.push(o.pg-2);
 setTimeout(()=>{ns.filter(n=>n>=1&&n<=o.total).reduce((pr,n)=>pr.then(()=>U.rd===o?renderPg(o,n,BW,BH):null).catch(()=>{}),Promise.resolve())},60)}
 async function drawPages(anim){const o=U.rd;if(!o||!o.doc)return;const st=$('stg');if(!st)return;const m=o.mode;
@@ -639,7 +643,7 @@ const read=async(a,b)=>{const c0=Math.floor(a/CH),c1=Math.floor((Math.min(len,b)
 const nCh=Math.ceil(len/CH);const skel=pdfSkeleton(len,read,CH,nCh,ensure).catch(()=>{});
 const first=await read(0,Math.min(len,CH));
 const tr=new pdfjsLib.PDFDataRangeTransport(len,first);tr.requestDataRange=(b,e)=>{read(b,e).then(d=>tr.onDataRange(b,d)).catch(()=>{})};
-const doc=await pdfjsLib.getDocument({range:tr,length:len,disableAutoFetch:!auto,disableStream:true,rangeChunkSize:CH}).promise;doc._skel=skel;return doc}
+const doc=await pdfjsLib.getDocument({...PDFX,range:tr,length:len,disableAutoFetch:!auto,disableStream:true,rangeChunkSize:CH}).promise;doc._skel=skel;return doc}
 async function pdfSkeleton(len,read,CH,nCh,ensure){const td=new TextDecoder('latin1');const tail=td.decode(await read(Math.max(0,len-32768),len));
 const mm=[...tail.matchAll(/startxref\s+(\d+)/g)].pop();if(!mm)return;let off=+mm[1];const offs=[];const seen=new Set();
 for(let k=0;k<10&&off>0&&off<len&&!seen.has(off);k++){seen.add(off);let head=await read(off,Math.min(len,off+65536));let s=td.decode(head);
@@ -669,8 +673,8 @@ const top=Object.values(b).sort((a,c)=>c.n-a.n)[0];if(!top)return'#7D1023';let[r
 return'#'+[r,g,bl].map(v=>Math.round(v).toString(16).padStart(2,'0')).join('')}
 async function coverFromDoc(id,doc){const pg=await doc.getPage(1);const v=pg.getViewport({scale:1});const sc=360/v.width;const vp=pg.getViewport({scale:sc});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
 await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;const rec={img:c.toDataURL('image/jpeg',.8),color:domColor(c)};await idb.put('cov',id,rec);U.cov[id]=rec;return rec}
-async function genCover(vol){if(U.cov[vol.id])return;if(!window.pdfjsLib)return;pdfjsLib.GlobalWorkerOptions.workerSrc=`https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFV}/pdf.worker.min.js`;
-const buf=await idb.get('pdf',vol.id).catch(()=>null);let doc;if(buf)doc=await pdfjsLib.getDocument({data:new Uint8Array(buf.slice(0))}).promise;else{if(!online())throw new Error('offline');doc=vol.zip?await pdfjsLib.getDocument({data:new Uint8Array(await zipEntry(vol))}).promise:await rangeDoc(vol)}
+async function genCover(vol){if(U.cov[vol.id])return;await pdfReady();if(!window.pdfjsLib)return;
+const buf=await idb.get('pdf',vol.id).catch(()=>null);let doc;if(buf)doc=await pdfjsLib.getDocument({...PDFX,data:new Uint8Array(buf.slice(0))}).promise;else{if(!online())throw new Error('offline');doc=vol.zip?await pdfjsLib.getDocument({...PDFX,data:new Uint8Array(await zipEntry(vol))}).promise:await rangeDoc(vol)}
 try{await Promise.race([coverFromDoc(vol.id,doc),new Promise((_,j)=>setTimeout(()=>j(new Error('demorou')),30000))])}finally{doc.destroy&&doc.destroy()}}
 const covQ=[];let covRun=false;
 function queueCovers(vols,front){vols.forEach(v=>{if(!U.cov[v.id]&&!covQ.includes(v)){front?covQ.unshift(v):covQ.push(v)}});runCovers()}

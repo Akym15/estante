@@ -354,7 +354,8 @@ td.nw{white-space:nowrap}
 <div class="ov modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mt"></div>
 <div class="ov rd" id="reader" role="dialog" aria-modal="true" aria-label="Leitor"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>window.__pdfReady=new Promise(r=>{window.__pdfOk=r})</script>
+<script type="module">import * as pdfjs from './pdf.min.mjs';pdfjs.GlobalWorkerOptions.workerSrc=new URL('./pdf.worker.min.mjs',location.href).href;window.pdfjsLib=pdfjs;window.__pdfOk()</script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="app.js"></script>
 </body>
