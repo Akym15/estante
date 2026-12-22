@@ -1,4 +1,4 @@
-const APPV='2026-12-22f';
+const APPV='2026-12-22g';
 const pdfReady=()=>Promise.race([window.__pdfReady||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
 const PDFX={wasmUrl:new URL('./',location.href).href,isEvalSupported:false};
 
@@ -41,7 +41,7 @@ A('A Revolução dos Bichos',152,'2025-04-03','livro',4);A('O Hobbit',310,'2025-
 
 const save=()=>{S.updatedAt=Date.now();saveLocal();clearTimeout(pushT);pushT=setTimeout(syncPush,3000)};
 let dict=null,smp=null;
-const U={group:S.group||'tipo',lview:S.lview||'estante',face:S.face||'lombada',pt:'atual',psel:null,kind:'all',gen:'Todos',ltab:'all',q:'',series:null,more:24,loading:{},rd:null,rmode:'manga'};
+const U={group:S.group||'tipo',lview:S.lview||'estante',face:(S.faceV===2?S.face:'box')||'box',pt:'atual',psel:null,kind:'all',gen:'Todos',ltab:'all',q:'',series:null,more:24,loading:{},rd:null,rmode:'manga'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fd=d=>{const p=String(d).split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:esc(d)};
 const today=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
@@ -122,6 +122,16 @@ bau:[74,58,`<rect x="4" y="22" width="66" height="34" rx="3" fill="#7A4A2C"/><pa
 lanterna:[48,96,`<path d="M16 10a8 8 0 0 1 16 0" stroke="#3B2A22" stroke-width="3" fill="none"/><path d="M10 18h28l-4-8H14z" fill="#3B2A22"/><rect x="12" y="18" width="24" height="56" fill="rgba(255,226,170,.35)" stroke="#3B2A22" stroke-width="2.5"/><path d="M24 18v56" stroke="#3B2A22" stroke-width="1.5"/><rect x="19" y="48" width="10" height="22" rx="2" fill="#F5EBDD"/><path d="M24 36q5 6 0 12q-5-6 0-12z" fill="#F2B45C"/><circle cx="24" cy="44" r="10" fill="rgba(255,200,120,.35)"/><rect x="8" y="74" width="32" height="8" rx="2" fill="#3B2A22"/>`],
 cacto:[50,80,`<path d="M12 54h26l-3 24H15z" fill="#C2704C"/><rect x="9" y="50" width="32" height="6" rx="2" fill="#D98760"/><rect x="18" y="12" width="14" height="40" rx="7" fill="#5C7F46"/><rect x="6" y="26" width="10" height="20" rx="5" fill="#5C7F46"/><rect x="34" y="20" width="10" height="18" rx="5" fill="#5C7F46"/><path d="M12 40h8M38 34h-6" stroke="#5C7F46" stroke-width="6"/><circle cx="25" cy="11" r="3.5" fill="#E58FA0"/>`]};
 const deco=(k,i)=>{const [w,h,inner]=DECO[k];return`<div class="dec dec-${k}" aria-hidden="true" style="width:${w}px;height:${h}px"><svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="overflow:visible">${inner}</svg></div>`};
+/* Box premium da série: imagem horizontal (banner do AniList) ou as capas dos volumes lado a lado */
+function boxHtml(w,bw){const p=S.prog[w.id];const vs=w.vols?vlist(w):[];const tot=w.cap?(w.vm?volGroups(w).length:vs.length):w.n;
+const read=p?Math.min(tot,w.cap?(w.vm?volGroups(w).filter(g=>g.chs.every(c=>c<=p.read)).length:0):(vs.filter(v=>v<=p.read).length)):0;
+const pct=tot?Math.round(read/tot*100):0;const url=u=>String(u).replace(/['\\)"]/g,'');let art='';
+if(w.banner)art=`<span class="bx-art" style="background-image:url('${url(w.banner)}')"></span>`;
+else{const picks=[];const src=w.cap&&w.vm?volGroups(w).map(g=>g.chs[0]):vs;const step=Math.max(1,Math.floor(src.length/4));for(let i=0;i<src.length&&picks.length<4;i+=step){const c=volCover(w,src[i]);if(c)picks.push(c)}
+ if(!picks.length&&w.cover)picks.push(w.cover);art=picks.length?`<span class="bx-col">${picks.map(c=>`<i style="background-image:url('${url(c)}')"></i>`).join('')}</span>`:''}
+const unitW=w.k==='hq'?'edições':'volumes';const isR=!!p&&reading().some(r=>r.id===w.id);
+return`<div class="bx${isR?' on':''}" data-act="open" data-id="${w.id}" role="button" tabindex="0" aria-label="${esc(w.t)}, ${tot} ${unitW}" title="${esc(w.t)}" style="--c:${serColor(w)};width:${bw}px">
+<span class="bx-face">${art}<span class="bx-shade"></span><span class="bx-txt"><b>${esc(w.t)}</b><small>${tot} ${unitW}${w.col&&w.col!==w.t?` · ${esc(w.col)}`:''}</small></span>${pct?`<span class="bx-bar"><i style="width:${pct}%"></i></span>`:''}${isR?'<em class="bx-tag">Lendo</em>':''}</span><span class="bx-side"></span></div>`}
 function bookcase(list,cwArg){const cw=cwArg||Math.max(240,($('main').clientWidth||900)-(innerWidth<600?70:160));const face=U.face;
 const vary=(hex,i)=>`color-mix(in srgb,${hex} ${86+((i*37)%14)}%,${i%2?'#000':'#fff'})`;
 const items=[];const order=['manga','hq','livro'];const DK=['planta','figura','ampulheta','hera','globo','lanterna','cacto','bau'];let dk=0,since=0;
@@ -131,14 +141,16 @@ ws.forEach(w=>{const p=S.prog[w.id];const g0=items.length;
 if(face==='lombada'&&w.cap&&w.vols){const gs=volGroups(w);const sc=serColor(w);gs.slice(0,12).forEach((g,i)=>{items.push({w,v:g.num,sw:30,sh:162,c:sc,img:volCover(w,g.chs[0]),pan:true,rb:p&&g.chs.includes(p.v),last:i===Math.min(12,gs.length)-1&&gs.length>12?gs.length-12:0});since++})}
 else if(face==='lombada'){const vs=w.k==='livro'?[0]:vlist(w).slice(0,12);const nv=vs.length;const sc=serColor(w);vs.forEach((v,i)=>{const sw=w.k==='livro'?Math.round(Math.max(26,Math.min(46,w.pp/16))):(w.k==='hq'?26:30);const sh=w.k==='livro'?168+((w.pp*7)%22):(w.k==='hq'?178:162);
 items.push({w,v,sw,sh,c:w.k==='livro'?vary(w.c,i+1):sc,img:w.k==='livro'?null:volCover(w,v),pan:w.k!=='livro',rb:p&&(w.k==='livro'||p.v===v),last:w.k!=='livro'&&i===nv-1&&w.n>nv?w.n-nv:0});since++})}
+else if(face==='box'&&w.k!=='livro'){items.push({w,box:1,sw:innerWidth<600?210:272});since+=2}
 else{items.push({w,cov:1,sw:w.k==='livro'?96:92});since+=3}
 const grp=items.splice(g0);items.push({grp});
 if(since>=8)pushDeco()})});
 if(since>3)pushDeco();
-const wOf=it=>(it.d?DECO[it.d][0]+18:it.sw+(it.cov?14:2))+(it.last?30:0);
+const wOf=it=>(it.d?DECO[it.d][0]+18:it.sw+(it.cov?14:it.box?20:2))+(it.last?30:0);
 const fitGrp=g=>{let tot=g.reduce((a,x)=>a+wOf(x),0);if(tot<=cw)return g;const extra=g.reduce((a,x)=>a+(x.last||0),0);const out=[];let acc=30;for(const x of g){const wd=x.sw+2;if(acc+wd>cw)break;out.push(Object.assign({},x,{last:0}));acc+=wd}if(!out.length)return g.slice(0,1);out[out.length-1].last=g.length-out.length+extra;return out};
 const rows=[[]];let acc=0;items.forEach(it=>{const g=it.grp?fitGrp(it.grp):[it];const wd=g.reduce((a,x)=>a+wOf(x),0);if(acc+wd>cw&&rows[rows.length-1].length){rows.push([]);acc=0}rows[rows.length-1].push(...g);acc+=wd});
 const html=it=>{if(it.d)return deco(it.d);const w=it.w;
+if(it.box)return boxHtml(w,it.sw);
 if(it.cov)return`<div class="cvi${w.k!=='livro'?' set':''}" data-act="open" data-id="${w.id}" role="button" tabindex="0" aria-label="${esc(w.t)}" style="width:${it.sw}px">${cover(w,{rb:!!S.prog[w.id]&&reading().some(r=>r.id===w.id)})}</div>`;
 if(it.pan)return`<div class="sp2 pan" data-act="open" data-id="${w.id}" role="button" tabindex="0" aria-label="${esc(w.t)} ${unit(w)} ${it.v}" title="${esc(w.t)} · ${unit(w)} ${it.v}" style="--c:${it.c};width:${it.sw}px;height:${it.sh}px">${it.rb?'<em class="rib"></em>':''}<span class="sq"${it.img?` style="background-image:url('${String(it.img).replace(/['\\)]/g,'')}')"`:''}></span><span class="st">${esc(w.t)}</span><span class="nb">${it.v}</span></div>${it.last?`<span class="more" title="mais ${it.last}">+${it.last}</span>`:''}`;
 return`<div class="sp2" data-act="open" data-id="${w.id}" role="button" tabindex="0" aria-label="${esc(w.t)}${it.v?' '+unit(w)+' '+it.v:''}" title="${esc(w.t)}${it.v?' · '+unit(w)+' '+it.v:''}" style="--c:${it.c};width:${it.sw}px;height:${it.sh}px">${it.rb?'<em class="rib"></em>':''}<i></i><span class="st">${esc(w.t)}</span>${it.v?`<span class="sv">${it.v}</span>`:'<span class="sv sa">'+esc(w.a.split(' ').pop())+'</span>'}<i></i></div>${it.last?`<span class="more" title="mais ${it.last}">+${it.last}</span>`:''}`};
@@ -152,7 +164,7 @@ const shelf=(title,list,opt)=>{if(!list.length)return'';return`<div class="sec">
 <div class="under">${list.map(w=>{const p=S.prog[w.id];const info=opt.cur?`${pct(w)}%${w.k!=='livro'?' · '+unit(w)+' '+p.v:''}`:w.k==='livro'?(w.src==='kindle'?'Kindle':'')+' · '+esc(w.g):`${w.n} ${w.k==='hq'?'edições':'volumes'}${p?' · '+p.read+' lidos':''}`;return`<div><b>${esc(w.t)}</b><span>${info}</span>${opt.cur?`<div class="mini"><i style="width:${pct(w)}%"></i></div>`:''}</div>`}).join('')}</div></div>`};
 $('main').innerHTML=`<div class="hd" style="margin-bottom:16px"><h1 style="font-size:clamp(34px,4.6vw,48px)">Minha biblioteca</h1><span class="small">${WORKS.length} ${WORKS.length===1?'obra':'obras'} · mangás e HQs do Drive, livros do Kindle</span></div>
 <div class="lib"><div class="lbar"><div class="seg">${[['all','Tudo'],['manga','Mangás'],['livro','Livros'],['hq','HQs']].map(([k,l])=>`<button data-act="ltab" data-v="${k}" class="${U.ltab===k?'on':''}">${l}</button>`).join('')}</div><input id="lq" type="search" placeholder="Buscar título ou autor" value="${esc(U.q)}" aria-label="Buscar"></div>
-<div class="vbar"><div class="seg" role="group" aria-label="Visualização"><button data-act="lview" data-v="secoes" class="${U.lview==='secoes'?'on':''}">Seções</button><button data-act="lview" data-v="estante" class="${U.lview==='estante'?'on':''}">Estante</button></div>${U.lview==='estante'?`<div class="seg" role="group" aria-label="Mostrar"><button data-act="face" data-v="lombada" class="${U.face==='lombada'?'on':''}">Lombadas</button><button data-act="face" data-v="capa" class="${U.face==='capa'?'on':''}">Capas</button></div><select id="grp" aria-label="Agrupar" style="min-height:34px;padding:2px 8px;font-size:13px">${[['tipo','Agrupar por tipo'],['genero','Por gênero'],['status','Por status'],['nota','Por nota']].map(([k,l])=>`<option value="${k}"${U.group===k?' selected':''}>${l}</option>`).join('')}</select>`:''}</div>
+<div class="vbar"><div class="seg" role="group" aria-label="Visualização"><button data-act="lview" data-v="secoes" class="${U.lview==='secoes'?'on':''}">Seções</button><button data-act="lview" data-v="estante" class="${U.lview==='estante'?'on':''}">Estante</button></div>${U.lview==='estante'?`<div class="seg" role="group" aria-label="Mostrar"><button data-act="face" data-v="box" class="${U.face==='box'?'on':''}">Boxes</button><button data-act="face" data-v="lombada" class="${U.face==='lombada'?'on':''}">Lombadas</button><button data-act="face" data-v="capa" class="${U.face==='capa'?'on':''}">Capas</button></div><select id="grp" aria-label="Agrupar" style="min-height:34px;padding:2px 8px;font-size:13px">${[['tipo','Agrupar por tipo'],['genero','Por gênero'],['status','Por status'],['nota','Por nota']].map(([k,l])=>`<option value="${k}"${U.group===k?' selected':''}>${l}</option>`).join('')}</select>`:''}</div>
 ${U.lview==='estante'?(WORKS.some(fit)?modules(WORKS.filter(fit)):''):`${shelf('Lendo agora',R.filter(fit),{cur:1,sub:'continua de onde parou'})}
 ${shelf('Mangás',WORKS.filter(w=>w.k==='manga'&&fit(w)),{sub:'direita → esquerda'})}
 ${shelf('HQs',WORKS.filter(w=>w.k==='hq'&&fit(w)),{sub:'esquerda → direita'})}
@@ -185,7 +197,8 @@ async function mdCovers(w){try{const q=serQ(w);const au=w.a&&!/desconhecid/i.tes
 (j.docs||[]).forEach(d=>{if(!d.cover_i||!d.title)return;const t=normT(d.title);if(!cmp(d.title).startsWith(nq))return;if(/deluxe|omnibus|box ?set|colecao|collection|edicao definitiva|definitive|3 ?(em|in) ?1|2 ?(em|in) ?1|artbook|art book|guide|novel|light novel|databook|official|maximum|vizbig/.test(t))return;const x=/(?:^| )(?:vol|volume|v|tomo|no)\.? ?(\d{1,3})\b/.exec(t.slice(normT(q).length))||/^ ?(\d{1,3})\b/.exec(t.slice(normT(q).length));if(!x)return;const k=String(+x[1]);const pt=(d.language||[]).includes('por');if(!map[k]||pt&&!map[k].pt)map[k]={u:`https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg`,pt}});
 w.vcov=Object.fromEntries(Object.entries(map).map(([k,x])=>[k,x.u]));return Object.keys(w.vcov).length>0}catch(e){return false}}
 const mdCov=(w,v)=>{if(!w.vcov||v==null)return null;const vol=w.cap?(w.vm&&(w.vm[String(v)]??w.vm[String(Math.floor(v))])):v;if(vol==null)return null;return w.vcov[String(parseFloat(vol))]||null};
-let mdRun=false;async function mdAll(){if(mdRun||!navigator.onLine)return;mdRun=true;let ch=0;
+let bnRun=false;async function bannerAll(){if(bnRun||!navigator.onLine)return;bnRun=true;let ch=0;for(const w of (S.lib||[])){if(w.k!=='manga'||w.bnT)continue;w.bnT=1;try{const r=await aniList(w.t);if(r&&r.banner){w.banner=r.banner;ch++;render()}}catch(e){}await sleep(800)}bnRun=false;if(ch)save()}
+let mdRun=false;async function mdAll(){bannerAll();if(mdRun||!navigator.onLine)return;mdRun=true;let ch=0;
 for(const w of (S.lib||[])){if(w.k!=='manga'||!w.vols)continue;if(w.vcov&&Object.keys(w.vcov).length&&(!w.cap||w.vm))continue;if(w.mdAt&&Date.now()-w.mdAt<864e5)continue;
 w.mdAt=Date.now();if(w.cap&&!w.vm)await mdVolumes(w);await mdCovers(w);ch++;await sleep(400);if(ch%2===0)render()}
 mdRun=false;if(ch){save();render()}}
@@ -360,7 +373,7 @@ else if(a==='pt'){U.pt=v;render()}else if(a==='psel'){U.psel=id;U.pt='atual';ren
 else if(a==='kind'){U.kind=v;render()}else if(a==='gen'){U.gen=v;render()}
 else if(a==='ltab'){U.ltab=v;render()}
 else if(a==='lview'){U.lview=v;S.lview=v;save();render()}
-else if(a==='face'){U.face=v;S.face=v;save();render()}
+else if(a==='face'){U.face=v;S.face=v;S.faceV=2;save();render()}
 else if(a==='open'){U.series=id;U.svol=null;U.more=24;if(location.hash!=='#biblioteca')location.hash='biblioteca';else render();scrollTo(0,0)}
 else if(a==='back'){U.series=null;U.svol=null;render()}
 else if(a==='svol'){U.svol=v||null;U.more=999;render();scrollTo(0,0)}
@@ -457,9 +470,9 @@ catch(e){m.innerHTML=`<div class="mbox"><h2>Não deu para listar</h2><p class="s
 const GEN={Action:'Ação',Adventure:'Aventura',Fantasy:'Fantasia',Drama:'Drama','Sci-Fi':'Ficção científica',Romance:'Romance',Mystery:'Suspense',Thriller:'Suspense',Horror:'Terror',Comedy:'Comédia','Slice of Life':'Cotidiano',Sports:'Esporte',Psychological:'Psicológico',Supernatural:'Sobrenatural',Mecha:'Mecha',Music:'Música'};
 const catPt=c=>{if(!c)return'';const s=c.toLowerCase();return/fantas/.test(s)?'Fantasia':/science fiction|ficção científica|sci-fi/.test(s)?'Ficção científica':/horror|terror/.test(s)?'Terror':/myster|thriller|suspense|crime/.test(s)?'Suspense':/romance/.test(s)?'Romance':/comic|graphic|quadrinh/.test(s)?'HQ':/biograph|history|histor|self-help|business|nonfiction|não ficção/.test(s)?'Não ficção':/fiction|ficção/.test(s)?'Ficção':c.split('/')[0].trim()};
 const qt=t=>t.replace(/\b(vol(ume)?|v|ed(ição|icao)?)\.?\s*\d+.*/i,'').trim();
-async function aniList(title){const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:'query($s:String){Media(search:$s,type:MANGA){title{romaji english} volumes chapters status genres coverImage{extraLarge large color} staff(perPage:3,sort:RELEVANCE){edges{role node{name{full}}}}}}',variables:{s:qt(title)}})});
+async function aniList(title){const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:'query($s:String){Media(search:$s,type:MANGA){title{romaji english} volumes chapters status genres coverImage{extraLarge large color} bannerImage staff(perPage:3,sort:RELEVANCE){edges{role node{name{full}}}}}}',variables:{s:qt(title)}})});
 const j=await r.json();const m=j.data&&j.data.Media;if(!m)return null;const au=(m.staff.edges.find(e=>/story/i.test(e.role))||m.staff.edges[0]||{}).node;
-return{fonte:'AniList',titulo:m.title.english||m.title.romaji,autor:au?au.name.full:'',genero:GEN[m.genres[0]]||m.genres[0]||'',volumes:m.volumes,capitulos:m.chapters,status:m.status,capa:m.coverImage.extraLarge||m.coverImage.large,cor:m.coverImage.color}}
+return{fonte:'AniList',titulo:m.title.english||m.title.romaji,autor:au?au.name.full:'',genero:GEN[m.genres[0]]||m.genres[0]||'',volumes:m.volumes,capitulos:m.chapters,status:m.status,capa:m.coverImage.extraLarge||m.coverImage.large,cor:m.coverImage.color,banner:m.bannerImage||null}}
 async function gBooks(title){const r=await fetch('https://www.googleapis.com/books/v1/volumes?maxResults=8&printType=books&q='+encodeURIComponent('intitle:'+qt(title)));const j=await r.json();const it=(j.items||[]).map(x=>x.volumeInfo);
 const b=it.find(v=>v.pageCount&&v.imageLinks)||it.find(v=>v.pageCount)||it[0];if(!b)return null;
 return{fonte:'Google Books',titulo:b.title,autor:(b.authors||[])[0]||'',genero:catPt((b.categories||[])[0]),paginas:b.pageCount||null,capa:b.imageLinks?(b.imageLinks.thumbnail||b.imageLinks.smallThumbnail).replace('http:','https:').replace('&edge=curl',''):null}}
@@ -469,7 +482,7 @@ async function lookupInfo(title,k){const tries=k==='manga'?[aniList,gBooks]:[gBo
 for(const f of tries){try{const r=await f(title);if(r){best=best?{...r,...Object.fromEntries(Object.entries(best).filter(([,v])=>v))}:r;if(best.capa&&(best.paginas||best.volumes))break}}catch(e){}}
 if(best&&!best.paginas&&k!=='livro'){try{const o=k==='manga'?null:await openLib(title);if(o&&o.paginas)best.paginas=o.paginas}catch(e){}}return best}
 async function meta(w,force){if(!force&&w.meta)return;const r=await lookupInfo(w.t,w.k);if(!r){w.meta={fonte:'nenhuma',at:Date.now()};return}
-if(r.autor&&(!w.a||force))w.a=r.autor;if(r.genero&&(!w.g||w.g==='Sem gênero'||force))w.g=r.genero;if(r.capa&&!S.covers[w.id])w.cover=r.capa;if(r.cor)w.c=r.cor;
+if(r.autor&&(!w.a||force))w.a=r.autor;if(r.genero&&(!w.g||w.g==='Sem gênero'||force))w.g=r.genero;if(r.capa&&!S.covers[w.id])w.cover=r.capa;if(r.banner)w.banner=r.banner;if(r.cor)w.c=r.cor;
 if(r.paginas&&w.k==='livro'&&!(w.vols||[]).some(x=>x.pages))w.pp=r.paginas;
 w.meta={fonte:r.fonte,volumes:r.volumes||null,capitulos:r.capitulos||null,status:r.status||null,at:Date.now()}}
 let metaRun=false;async function metaAll(force){if(metaRun)return;metaRun=true;const ws=S.lib.filter(w=>force||!w.meta);let i=0;
