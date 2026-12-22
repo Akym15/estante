@@ -1,4 +1,4 @@
-const APPV='2026-12-23a';
+const APPV='2026-12-23b';
 const pdfReady=()=>Promise.race([window.__pdfReady||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
 const PDFX={wasmUrl:new URL('./',location.href).href,isEvalSupported:false};
 
@@ -737,13 +737,13 @@ const rarVer=u=>u[0]===0x52&&u[1]===0x61&&u[2]===0x72&&u[3]===0x21&&u[4]===0x1a&
 function rarParse(u,base,ver,start){const dv=new DataView(u.buffer,u.byteOffset,u.byteLength);const td=new TextDecoder('utf-8');const ents=[];let p=start-base;
 for(let g=0;g<200000;g++){if(ver===4){if(p+7>u.length)return{ents,stop:base+p};const type=u[p+2],fl=dv.getUint16(p+3,true),hs=dv.getUint16(p+5,true);if(hs<7)return{ents,stop:null};if(p+hs>u.length)return{ents,stop:base+p};
  if(type===0x74){let pack=dv.getUint32(p+7,true);const method=u[p+25],ns=dv.getUint16(p+26,true);let no=p+32;if(fl&0x100){pack+=dv.getUint32(p+32,true)*4294967296;no+=8}let nb=u.subarray(no,no+ns);if(fl&0x200){const z=nb.indexOf(0);if(z>=0)nb=nb.subarray(0,z)}
-  ents.push({name:td.decode(nb),stored:method===0x30,enc:!!(fl&4),dir:(fl&0xE0)===0xE0,start:base+p+hs,size:pack});p+=hs+pack}
+  ents.push({hs0:base+p,name:td.decode(nb),stored:method===0x30,enc:!!(fl&4),dir:(fl&0xE0)===0xE0,start:base+p+hs,size:pack});p+=hs+pack}
  else if(type===0x7b)return{ents,stop:null};else p+=hs+((fl&0x8000)?dv.getUint32(p+7,true):0)}
 else{if(p+12>u.length)return{ents,stop:base+p};let q=p+4;const[hs,l1]=vint(u,q);q+=l1;const hst=q;if(!(hs>0))return{ents,stop:null};if(hst+hs>u.length)return{ents,stop:base+p};
  const[type,l2]=vint(u,q);q+=l2;const[hf,l3]=vint(u,q);q+=l3;let ex=0,ds=0;if(hf&1){const r=vint(u,q);ex=r[0];q+=r[1]}if(hf&2){const r=vint(u,q);ds=r[0];q+=r[1]}
  if(type===2){const r1=vint(u,q);const ff=r1[0];q+=r1[1];q+=vint(u,q)[1];q+=vint(u,q)[1];if(ff&2)q+=4;if(ff&4)q+=4;const[ci,l4]=vint(u,q);q+=l4;q+=vint(u,q)[1];const[nl,l5]=vint(u,q);q+=l5;const name=td.decode(u.subarray(q,q+nl));
   let enc=false,e=hst+hs-ex;while(e<hst+hs){const[sz,a]=vint(u,e);if(!(sz>0))break;if(vint(u,e+a)[0]===1)enc=true;e+=a+sz}
-  ents.push({name,stored:((ci>>7)&7)===0,enc,dir:!!(ff&1),start:base+hst+hs,size:ds})}
+  ents.push({hs0:base+p,name,stored:((ci>>7)&7)===0,enc,dir:!!(ff&1),start:base+hst+hs,size:ds})}
  else if(type===5)return{ents,stop:null};p=hst+hs+ds}}return{ents,stop:null}}
 function zipEOCD(u){const dv=new DataView(u.buffer,u.byteOffset,u.byteLength);for(let i=u.length-22;i>=Math.max(0,u.length-65557);i--)if(dv.getUint32(i,true)===0x06054b50)return{size:dv.getUint32(i+12,true),off:dv.getUint32(i+16,true)};return null}
 function zipParseCD(c){const v=new DataView(c.buffer,c.byteOffset,c.byteLength);const td=new TextDecoder('utf-8');const out=[];let p=0;
@@ -754,7 +754,7 @@ const pageSort=l=>l.filter(e=>IMGX.test(e.name)&&!e.dir&&!/(^|\/)__MACOSX\//.tes
 function arcEntries(u){if(u[0]===0x25&&u[1]===0x50&&u[2]===0x44&&u[3]===0x46)return'pdf';let list;
 if(u[0]===0x50&&u[1]===0x4b){const e=zipEOCD(u);if(!e)throw new Error('Arquivo .cbz incompleto ou corrompido.');const dv=new DataView(u.buffer,u.byteOffset,u.byteLength);
  list=pageSort(zipParseCD(u.subarray(e.off,e.off+e.size))).map(f=>({name:f.name,get:async()=>{const s=f.off+30+dv.getUint16(f.off+26,true)+dv.getUint16(f.off+28,true);const raw=u.subarray(s,s+f.csize);return f.method===8?new Uint8Array(await inflR(raw)):raw}}))}
-else{const v=rarVer(u);if(!v)throw new Error('Não reconheci esse arquivo (não é PDF, .cbz nem .cbr).');const r=pageSort(rarParse(u,0,v,v===4?7:8).ents);if(r.some(e=>e.enc))throw new Error('Esse .cbr tem senha.');if(r.some(e=>!e.stored))throw new Error(RARZ);
+else{const v=rarVer(u);if(!v)throw new Error('Não reconheci esse arquivo (não é PDF, .cbz nem .cbr).');const r=pageSort(rarParse(u,0,v,v===4?7:8).ents);if(r.some(e=>e.enc))throw new Error('Esse .cbr tem senha.');if(r.some(e=>!e.stored))return{rarz:1};
  list=r.map(f=>({name:f.name,get:async()=>u.subarray(f.start,f.start+f.size)}))}
 if(!list.length)throw new Error('Não achei páginas (imagens) dentro desse arquivo.');return list}
 function imgDoc(ents){const cache=new Map();
@@ -763,7 +763,11 @@ const load=i=>{if(cache.has(i)){const v=cache.get(i);cache.delete(i);cache.set(i
 return{numPages:ents.length,async getPage(n){const b=await load(n-1);const W=b.width,H=b.height;return{getViewport:({scale})=>({width:W*scale,height:H*scale,scale}),cleanup(){},
  render:({canvasContext:x,viewport:vp})=>({promise:(async()=>{let bb=await load(n-1);if(!bb.width){cache.delete(n-1);bb=await load(n-1)}x.imageSmoothingQuality='high';x.drawImage(bb,0,0,vp.width,vp.height)})()})}},
  destroy(){cache.forEach(p=>p.then(b=>b.close&&b.close()).catch(()=>{}));cache.clear()}}}
-async function docFrom(vol,buf){const u=new Uint8Array(buf.slice?buf.slice(0):buf);if(vol.arc){const e=arcEntries(u);if(e!=='pdf')return imgDoc(e)}await pdfReady();return pdfjsLib.getDocument({...PDFX,data:u}).promise}
+/* RAR comprimido: usa o UnRAR oficial compilado para o navegador (unrar.mjs + unrar.wasm, carregados só quando precisa) */
+let unrP=null;const unrarLib=()=>unrP||(unrP=Promise.all([import('./unrar.mjs'),fetch('unrar.wasm').then(r=>{if(!r.ok)throw new Error('unrar');return r.arrayBuffer()})]).then(([m,w])=>({m,w})).catch(e=>{unrP=null;throw new Error('Não consegui carregar o leitor de .cbr. Abra o app com internet uma vez.')}));
+async function unrarFiles(u,want){const{m,w}=await unrarLib();const ab=u.byteOffset===0&&u.byteLength===u.buffer.byteLength?u.buffer:u.slice().buffer;const ex=await m.createExtractorFromData({wasmBinary:w,data:ab});
+const names=want||[...ex.getFileList().fileHeaders].filter(h=>!h.flags.directory&&IMGX.test(h.name)).map(h=>h.name);if(!names.length)return[];const{files}=ex.extract({files:names});const out=[];for(const f of files)if(f.extraction)out.push({name:f.fileHeader.name,data:f.extraction});return out}
+async function docFrom(vol,buf){const u=new Uint8Array(buf.slice?buf.slice(0):buf);if(vol.arc){const e=arcEntries(u);if(e&&e.rarz){const fs=pageSort((await unrarFiles(u)).map(f=>({name:f.name,data:f.data})));if(!fs.length)throw new Error('Não achei páginas dentro desse .cbr.');return imgDoc(fs.map(f=>({name:f.name,get:async()=>f.data})))}if(e!=='pdf')return imgDoc(e)}await pdfReady();return pdfjsLib.getDocument({...PDFX,data:u}).promise}
 async function coverFromImg(id,data){const b=await createImageBitmap(new Blob([data]));const c=document.createElement('canvas');c.width=360;c.height=Math.round(b.height*360/b.width);c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close&&b.close();
 const rec={img:c.toDataURL('image/jpeg',.8),color:domColor(c)};await idb.put('cov',id,rec);U.cov[id]=rec;return rec}
 async function arcCover(vol){const buf=await idb.get('pdf',vol.id).catch(()=>null);if(buf){const d=await docFrom(vol,buf);try{await coverFromDoc(vol.id,d)}finally{d.destroy&&d.destroy()}return}
@@ -775,7 +779,10 @@ if(head[0]===0x50&&head[1]===0x4b){const base=len<=65536?0:Math.max(0,len-65557)
  img=r.subarray(st,st+f.csize);if(f.method===8)img=new Uint8Array(await inflR(img))}
 else{const v=rarVer(head);if(!v)throw new Error('formato');let b2=head,base=0,st=v===4?7:8,found=null;
  for(let hop=0;hop<8;hop++){const r=rarParse(b2,base,v,st);found=r.ents.find(e=>!e.dir&&IMGX.test(e.name));if(found||r.stop==null)break;st=base=r.stop;b2=await rd(base,base+65536)}
- if(!found)throw new Error('sem imagens');if(!found.stored||found.enc){U.rarz=(U.rarz||0)+1;throw new Error(RARZ)}img=await rd(found.start,found.start+found.size)}
+ if(!found)throw new Error('sem imagens');if(found.enc)throw new Error('senha');
+ if(found.stored)img=await rd(found.start,found.start+found.size);
+ else{const r0=rarParse(head,0,v,v===4?7:8);const fh=r0.ents.length?r0.ents[0].hs0:r0.stop;if(fh==null||fh>head.length)throw new Error('cabeçalho');const body=await rd(found.hs0,found.start+found.size);const mini=new Uint8Array(fh+body.length);mini.set(head.subarray(0,fh));mini.set(body,fh);
+  const out=await unrarFiles(mini,[found.name]);if(!out.length)throw new Error('rar');img=out[0].data}}
 await coverFromImg(vol.id,img)}
 async function coverFromDoc(id,doc){const pg=await doc.getPage(1);const v=pg.getViewport({scale:1});const sc=360/v.width;const vp=pg.getViewport({scale:sc});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
 await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;const rec={img:c.toDataURL('image/jpeg',.8),color:domColor(c)};await idb.put('cov',id,rec);U.cov[id]=rec;return rec}
