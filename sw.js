@@ -1,4 +1,4 @@
-const C='estante-v15';
+const C='estante-v16';
 const SHELL=['./','index.html','app.js','manifest.webmanifest','banner.jpg','pen.webp','livro.webp','icon-192.png','icon-512.png',
 'pdf.min.mjs','pdf.worker.min.mjs'];
 const IMG=['s4.anilist.co','uploads.mangadex.org','covers.openlibrary.org','books.google.com','books.googleusercontent.com','covers.openlibrary.org','fonts.gstatic.com','fonts.googleapis.com','cdnjs.cloudflare.com'];

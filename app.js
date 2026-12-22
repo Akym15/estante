@@ -1,4 +1,4 @@
-const APPV='2026-12-22g';
+const APPV='2026-12-22h';
 const pdfReady=()=>Promise.race([window.__pdfReady||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
 const PDFX={wasmUrl:new URL('./',location.href).href,isEvalSupported:false};
 
@@ -210,10 +210,10 @@ const miss=[];for(let i=1;i<=top;i++)if(!have.has(i))miss.push(i);const rng=[];m
 return{maxHave,top,pub,miss:miss.length,rng,dup,txt:rng.map(([a,b])=>a===b?a:a+'–'+b).join(', ')}}
 const resetBtn=w=>S.prog[w.id]?`<button data-act="reset" data-id="${w.id}" class="${U.resetAsk===w.id?'pri':''}">${U.resetAsk===w.id?'Toque de novo para confirmar':'Recomeçar leitura'}</button>`:'';
 const capSeg=w=>w.k==='manga'&&w.vols?`<div class="seg" role="group" aria-label="Capas dos volumes" style="margin-top:12px"><button data-act="capsrc" data-id="${w.id}" data-v="site" class="${capPref(w)==='site'?'on':''}">Capas originais (internet)</button><button data-act="capsrc" data-id="${w.id}" data-v="arquivo" class="${capPref(w)==='arquivo'?'on':''}">Capas do PDF</button></div>`:'';
-const capPref=w=>{const o=(S.ovr[w.id]||{}).capa;if(o)return o;return w.cap?'site':(S.set.capaPadrao||'arquivo')};
+const capPref=w=>{const o=(S.ovr[w.id]||{}).capa;if(o)return o;return S.set.capaPadrao||'site'};
 function seriesVolumes(w,p){const gs=volGroups(w);const rep=chapterReport(w);const per=Math.max(3,Math.min(8,Math.floor(($('main').clientWidth-80)/120)));const rows=[];for(let i=0;i<gs.length;i+=per)rows.push(gs.slice(i,i+per));
 
-if(capPref(w)==='arquivo'&&online())queueCovers(gs.slice(0,24).map(g=>w.vols.find(x=>x.v===g.chs[0])).filter(Boolean),1);
+if(online())queueCovers(gs.slice(0,24).map(g=>w.vols.find(x=>x.v===g.chs[0])).filter(x=>x&&(capPref(w)==='arquivo'||!mdCov(w,x.v))),1);
 const done=g=>{const pr=S.prog[w.id];return pr?g.chs.filter(c=>c<=pr.read).length:0};
 $('main').innerHTML=`<button data-act="back" style="margin-bottom:16px">← Biblioteca</button>
 <div class="hero"><div class="set">${cover(w,{rb:!!p})}</div><div><span class="chip">${KN[w.k]} · ${esc(w.g)}</span><h1 style="margin-top:8px">${esc(w.t)}</h1><p>${esc(w.a||'Autor desconhecido')} · ${w.n} capítulos em ${gs.length} ${w.vm?'volumes':'blocos'} · leitura ${w.k==='manga'?'direita → esquerda':'esquerda → direita'}</p>${stars(w.id,S.rate[w.id])}
@@ -231,7 +231,7 @@ if(w.k==='livro'){const pg=p?p.pg:0;$('main').innerHTML=`<button data-act="back"
 <p class="small">O Kindle não tem uma API pública de progresso, então aqui você informa a página (ou marca como lido) e as estatísticas se atualizam.</p>`;
 $('pf').onsubmit=e=>{e.preventDefault();const v=Math.max(0,Math.min(w.pp,+$('pgi').value||0));S.prog[w.id]={pg:v};save();render()};return}
 const read=p?p.read:0,all=gsel?gsel.chs:vlist(w),cur=p?p.v:all[0];const shown=Math.min(all.length,U.more);
-const per=Math.max(3,Math.min(8,Math.floor(($('main').clientWidth-80)/120)));const vols=all.slice(0,shown);if(w.vols&&capPref(w)==='arquivo'&&online())queueCovers(w.vols.filter(x=>vols.includes(x.v)),1);const rows=[];for(let i=0;i<vols.length;i+=per)rows.push(vols.slice(i,i+per));
+const per=Math.max(3,Math.min(8,Math.floor(($('main').clientWidth-80)/120)));const vols=all.slice(0,shown);if(w.vols&&online())queueCovers(w.vols.filter(x=>vols.includes(x.v)&&(capPref(w)==='arquivo'||!mdCov(w,x.v))),1);const rows=[];for(let i=0;i<vols.length;i+=per)rows.push(vols.slice(i,i+per));
 const dlb=v=>{const k=vkey(w,v);if(!k)return'';const st=U.loading[k]!=null?'load':S.dl[k]?'ok':'cloud';return`<button class="dlb ${st==='ok'?'ok':''}" data-act="dl" data-id="${w.id}" data-v="${v}" aria-label="${st==='ok'?'Remover download do':'Baixar o'} ${unit(w)} ${v}">${icon[st]}</button>`};
 $('main').innerHTML=`${gsel?`<button data-act="svol" data-v="" style="margin-bottom:16px">← Volumes</button>`:`<button data-act="back" style="margin-bottom:16px">← Biblioteca</button>`}
 <div class="hero"><div class="set">${cover(w,{rb:!!p,v:gsel?gsel.chs[0]:undefined})}</div><div><span class="chip">${KN[w.k]} · ${esc(w.g)}</span><h1 style="margin-top:8px">${esc(w.t)}${gsel?' · '+esc(gsel.label):''}</h1><p>${esc(w.a||'Autor desconhecido')} · ${gsel?gsel.chs.length+' capítulos':w.n+' '+(w.k==='hq'?'edições':'volumes')}${!gsel&&w.meta&&w.meta.volumes&&w.meta.volumes!==w.n?' de '+w.meta.volumes+' publicados':''} · ${read} lidos · leitura ${w.k==='manga'?'direita → esquerda':'esquerda → direita'}</p>${stars(w.id,S.rate[w.id])}
@@ -738,9 +738,9 @@ function queueCovers(vols,front){(front?vols.slice().reverse():vols).forEach(v=>
 async function runCovers(){if(covRun)return;covRun=true;let n=0;
 const wk=async()=>{while(covQ.length&&online()){while(U.rd)await sleep(1500);if(!tok||Date.now()>tokExp-60000)break;const v=covQ.shift();if(!v||(U.covFail[v.id]||0)>=2)continue;try{await genCover(v);n++;if(n%3===0)render()}catch(e){U.covFail[v.id]=(U.covFail[v.id]||0)+1}}};
 await Promise.all([wk(),wk(),wk(),wk(),wk()]);covRun=false;if(n)render()}
-function wantFileCovers(){if(!online())return;S.lib.filter(w=>w.vols&&!w.cap&&capaSrc(w)==='arquivo').forEach(w=>queueCovers(w.vols));mdAll()}
+function wantFileCovers(){if(!online())return;S.lib.filter(w=>w.vols&&!w.cap).forEach(w=>queueCovers(w.vols.filter(x=>capPref(w)==='arquivo'||!mdCov(w,x.v))));mdAll()}
 const capaSrc=w=>S.covers[w.id]?'personalizada':((S.ovr[w.id]||{}).capa||S.set.capaPadrao);
-const volCover=(w,v)=>{if(S.covers[w.id])return S.covers[w.id];const src=capaSrc(w);const fv=w.vols&&(w.vols.find(x=>x.v===v)||w.vols[0]);const f=fv&&U.cov[fv.id]&&U.cov[fv.id].img;const md=fv?mdCov(w,fv.v):null;const site=w.cover&&/^https:\/\//.test(w.cover)?w.cover:null;const ex=(S.ovr[w.id]||{}).capa;if(ex==='site')return md||site||null;if(ex==='arquivo')return f||null;return w.cap?(md||f||site):(f||md||site)};
+const volCover=(w,v)=>{if(S.covers[w.id])return S.covers[w.id];const src=capaSrc(w);const fv=w.vols&&(w.vols.find(x=>x.v===v)||w.vols[0]);const f=fv&&U.cov[fv.id]&&U.cov[fv.id].img;const md=fv?mdCov(w,fv.v):null;const site=w.cover&&/^https:\/\//.test(w.cover)?w.cover:null;const ex=(S.ovr[w.id]||{}).capa||S.set.capaPadrao||'site';if(ex==='arquivo')return f||null;return md||f||site};
 const serColor=w=>{const f=w.vols&&w.vols[0]&&U.cov[w.vols[0].id];return capaSrc(w)!=='site'&&f?f.color:w.c};
 /* Estante em módulos agrupados */
 function groupsOf(list){const g=U.group||'tipo';const map=new Map();const add=(k,w)=>{if(!map.has(k))map.set(k,[]);map.get(k).push(w)};
@@ -758,8 +758,8 @@ rec.onresult=e=>{let fin='',part='';for(const r of e.results){if(r.isFinal)fin+=
 rec.onstart=()=>{listening=true;micUi()};rec.onend=()=>{listening=false;micUi()};rec.onerror=e=>{listening=false;micUi();if(e.error==='not-allowed'){const s=$('ks');if(s)s.textContent='Microfone não autorizado. Pode digitar.'}};rec.start();res()}catch(e){rej(e)}})},stop(){rec&&rec.stop();return Promise.resolve()}};
 function micUi(){const b=$('mic');if(b){b.style.background=listening?'var(--wine)':'';b.style.color=listening?'#fff':''}const st=$('ks');if(st&&listening)st.textContent='Ouvindo… fale a obra e a página.'}
 /* Configurações: aparência, leitura, capas por obra */
-const DEF_SET={tema:'auto',capaPadrao:'arquivo',leitura:{modoManga:'rtl',modoHq:'ltr',modoLivro:'web',modoWebtoon:'web',escala:'tela',fundo:'preto',zonas:'lr',inverter:false,dupla:'auto',capaSozinha:true,cortar:false,numero:true,telaLigada:true,baixarProximo:true,qualidade:'normal',cinza:false,inverterCores:false,brilho:100,margem:0,anim:true}};
-S.set=Object.assign({},DEF_SET,S.set||{});S.set.leitura=Object.assign({},DEF_SET.leitura,(S.set&&S.set.leitura)||{});S.ovr=S.ovr||{};
+const DEF_SET={tema:'auto',capaPadrao:'site',leitura:{modoManga:'rtl',modoHq:'ltr',modoLivro:'web',modoWebtoon:'web',escala:'tela',fundo:'preto',zonas:'lr',inverter:false,dupla:'auto',capaSozinha:true,cortar:false,numero:true,telaLigada:true,baixarProximo:true,qualidade:'normal',cinza:false,inverterCores:false,brilho:100,margem:0,anim:true}};
+S.set=Object.assign({},DEF_SET,S.set||{});S.set.leitura=Object.assign({},DEF_SET.leitura,(S.set&&S.set.leitura)||{});S.ovr=S.ovr||{};if(S.capV!==2){S.set.capaPadrao='site';Object.values(S.ovr).forEach(o=>{if(o&&o.capa)delete o.capa});S.capV=2;setTimeout(()=>{try{save()}catch(e){}},2500)}
 function applyTheme(){const t=S.set.tema;if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t==='escuro'?'dark':'light'}
 applyTheme();
 const getP=p=>p.split('.').reduce((o,k)=>o&&o[k],S.set);
@@ -782,7 +782,7 @@ function ensureTok(){if(S.cfg.ok&&S.cfg.clientId&&!online()&&window.google&&goog
 function config(){const n=S.lib.length;const kb=Object.values(S.dl).reduce((a,b)=>a+(+b||0),0);const ws=S.lib.length?S.lib:[];
 $('main').innerHTML=`<div class="hd" style="margin-bottom:16px"><h1 style="font-size:clamp(34px,4.6vw,48px)">Configurações</h1><span class="small">${online()?'● Conectado ao Google Drive':'Desconectado do Drive'}</span></div>
 <div class="tabs2">${[['geral','Geral'],['leitura','Leitura'],['obras','Capas e obras'],['drive','Drive e dados']].map(([k,l])=>`<button data-act="ctab" data-v="${k}" class="${(U.ctab||'geral')===k?'on':''}">${l}</button>`).join('')}</div><div class="cfg">
-${(U.ctab||'geral')==='geral'?`<section class="card"><h2 class="cap">Aparência</h2><div class="fgrid"><label>Tema ${sel('tema',[['auto','Automático (segue o aparelho)'],['claro','Claro'],['escuro','Escuro']])}</label><label>Capa padrão ${sel('capaPadrao',[['arquivo','Primeira página do PDF'],['site','Capa dos sites (AniList, Google Books)']])}</label></div></section>
+${(U.ctab||'geral')==='geral'?`<section class="card"><h2 class="cap">Aparência</h2><div class="fgrid"><label>Tema ${sel('tema',[['auto','Automático (segue o aparelho)'],['claro','Claro'],['escuro','Escuro']])}</label><label>Capa padrão ${sel('capaPadrao',[['site','Capa original (internet)'],['arquivo','Primeira página do PDF']])}</label></div></section>
 <section class="card"><h2 class="cap">Começo rápido</h2><p class="small">Versão do app: ${APPV}. ${S.cfg.clientId?'Client ID salvo.':'Falta colar o Client ID na aba “Drive e dados”.'} ${S.cfg.rootName?'Pasta: '+esc(S.cfg.rootName)+' · '+n+' obras.':'Falta escolher a pasta da biblioteca.'}</p></section>`:''}
 ${U.ctab==='leitura'?`<section class="card"><h2 class="cap">Leitura</h2><p class="small">Modo padrão por tipo de obra. Dentro do leitor, toque no centro da tela para abrir o menu e trocar o modo só daquela obra.</p>${leituraForm(false)}</section>`:''}
 ${U.ctab==='obras'?`<section class="card"><h2 class="cap">Capas e obras</h2><p class="small">Escolha, obra por obra, o tipo, o modo de leitura e de onde vem a capa. A lombada usa a cor da capa escolhida.${U.noRange?' <b>Seu navegador não deixou ler só o começo dos PDFs; as capas do arquivo aparecem conforme você abre ou baixa cada volume.</b>':''}</p>
