@@ -1,4 +1,4 @@
-const APPV='2026-12-22d';
+const APPV='2026-12-22e';
 const pdfReady=()=>Promise.race([window.__pdfReady||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
 const PDFX={wasmUrl:new URL('./',location.href).href,isEvalSupported:false};
 
@@ -721,11 +721,11 @@ await pdfReady();if(!window.pdfjsLib)return;
 const buf=await idb.get('pdf',vol.id).catch(()=>null);let doc;if(buf)doc=await pdfjsLib.getDocument({...PDFX,data:new Uint8Array(buf.slice(0))}).promise;else{if(!online())throw new Error('offline');doc=vol.zip?await pdfjsLib.getDocument({...PDFX,data:new Uint8Array(await zipEntry(vol))}).promise:await rangeDoc(vol,false,false,true)}
 try{await Promise.race([coverFromDoc(vol.id,doc),new Promise((_,j)=>setTimeout(()=>j(new Error('demorou')),30000))])}finally{doc.destroy&&doc.destroy()}}
 const covQ=[];let covRun=false;
-function queueCovers(vols,front){vols.forEach(v=>{if(!U.cov[v.id]&&!covQ.includes(v)){front?covQ.unshift(v):covQ.push(v)}});runCovers()}
+function queueCovers(vols,front){(front?vols.slice().reverse():vols).forEach(v=>{if(!U.cov[v.id]&&!covQ.includes(v)){front?covQ.unshift(v):covQ.push(v)}});runCovers()}
 async function runCovers(){if(covRun)return;covRun=true;let n=0;
 const wk=async()=>{while(covQ.length&&online()){while(U.rd)await sleep(1500);if(!tok||Date.now()>tokExp-60000)break;const v=covQ.shift();if(!v||(U.covFail[v.id]||0)>=2)continue;try{await genCover(v);n++;if(n%3===0)render()}catch(e){U.covFail[v.id]=(U.covFail[v.id]||0)+1}}};
-await Promise.all([wk(),wk(),wk()]);covRun=false;if(n)render()}
-function wantFileCovers(){if(!online())return;S.lib.filter(w=>w.vols&&!w.cap&&capaSrc(w)==='arquivo').forEach(w=>queueCovers(w.vols.slice(0,1)));mdAll()}
+await Promise.all([wk(),wk(),wk(),wk(),wk()]);covRun=false;if(n)render()}
+function wantFileCovers(){if(!online())return;S.lib.filter(w=>w.vols&&!w.cap&&capaSrc(w)==='arquivo').forEach(w=>queueCovers(w.vols));mdAll()}
 const capaSrc=w=>S.covers[w.id]?'personalizada':((S.ovr[w.id]||{}).capa||S.set.capaPadrao);
 const volCover=(w,v)=>{if(S.covers[w.id])return S.covers[w.id];const src=capaSrc(w);const fv=w.vols&&(w.vols.find(x=>x.v===v)||w.vols[0]);const f=fv&&U.cov[fv.id]&&U.cov[fv.id].img;const md=fv?mdCov(w,fv.v):null;const site=w.cover&&/^https:\/\//.test(w.cover)?w.cover:null;const ex=(S.ovr[w.id]||{}).capa;if(ex==='site')return md||site||null;if(ex==='arquivo')return f||null;return w.cap?(md||f||site):(f||md||site)};
 const serColor=w=>{const f=w.vols&&w.vols[0]&&U.cov[w.vols[0].id];return capaSrc(w)!=='site'&&f?f.color:w.c};
