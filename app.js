@@ -1,4 +1,4 @@
-const APPV='2026-12-22a';
+const APPV='2026-12-22b';
 const pdfReady=()=>Promise.race([window.__pdfReady||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
 const PDFX={wasmUrl:new URL('./',location.href).href,isEvalSupported:false};
 
@@ -535,7 +535,7 @@ const slow=setTimeout(()=>{const l=$('rload');if(l&&U.rd===o&&/^(Abrindo|Carrega
 let buf=await idb.get('pdf',vol.id).catch(()=>null);let doc;
 if(buf)doc=await pdfjsLib.getDocument({...PDFX,data:new Uint8Array(buf.slice?buf.slice(0):buf)}).promise;
 else{if(!navigator.onLine)throw new Error('Sem internet e esse volume não está baixado.');
-if(!vol.zip&&vol.size){const small=vol.size<=BIG;const l0=$('rload');if(l0)l0.textContent='Abrindo… lendo o índice do PDF';doc=await rangeDoc(vol,small,true);if(small)doc.getData().then(d=>keepTmp(vol,d.buffer.slice(d.byteOffset,d.byteOffset+d.byteLength))).catch(()=>{})}
+if(!vol.zip&&vol.size){const small=vol.size<=BIG;const l0=$('rload');if(l0)l0.textContent='Abrindo… lendo o índice do PDF';const n0={...U.net};const prog=setInterval(()=>{const l=$('rload');if(!l||U.rd!==o||o.doc){clearInterval(prog);return}if(/^Abrindo/.test(l.textContent))l.textContent=`Abrindo… lendo o índice do PDF (${U.net.req-n0.req} pedaços, ${((U.net.bytes-n0.bytes)/1e6).toFixed(1)} MB${U.net.err-n0.err?`, ${U.net.err-n0.err} falhas`:''})`},700);doc=await rangeDoc(vol,small,true);if(small)doc.getData().then(d=>keepTmp(vol,d.buffer.slice(d.byteOffset,d.byteOffset+d.byteLength))).catch(()=>{})}
 else{buf=await volBytes(vol,p=>{const l=$('rload');if(l)l.textContent=`Carregando ${p}%`});keepTmp(vol,buf);doc=await pdfjsLib.getDocument({...PDFX,data:new Uint8Array(buf.slice(0))}).promise}}
 clearTimeout(slow);if(U.rd!==o){doc.destroy&&doc.destroy();return}setTimeout(()=>{if(U.rd===o)rolling(w,vol)},6000);if(U.rd!==o)return;o.doc=doc;o.total=doc.numPages;
 if(vol.pages!==doc.numPages){vol.pages=doc.numPages;const kn=w.vols.filter(x=>x.pages);w.pp=Math.round(kn.reduce((s,x)=>s+x.pages,0)/kn.length);save()}
@@ -630,19 +630,22 @@ st.querySelectorAll('.wpg').forEach(d=>io.observe(d));o.webReady=0;
 const seen=new IntersectionObserver(es=>es.forEach(e=>{if(o.webReady&&e.isIntersecting){const n=+e.target.dataset.pn;if(n!==o.pg){record(n);updateBars()}if(n===o.total&&!o.logged)record(o.total)}}),{root:st,threshold:[.35]});st.querySelectorAll('.wpg').forEach(d=>seen.observe(d));
 const el=st.querySelector(`[data-pn="${o.pg}"]`);if(el)st.scrollTop=el.offsetTop-st.offsetTop;setTimeout(()=>{o.webReady=1},700)}
 /* Capas tiradas dos próprios PDFs */
-async function fetchRange(id,a,b){const ac=new AbortController();const r=await gd(`files/${id}?alt=media`,{headers:{Range:`bytes=${a}-${b}`},signal:ac.signal});if(r.status!==206){ac.abort();throw new Error('sem_range')}return new Uint8Array(await r.arrayBuffer())}
+const DQ={n:0,q:[]};const dslot=()=>new Promise(r=>{if(DQ.n<8){DQ.n++;r()}else DQ.q.push(r)});const dfree=()=>{const nx=DQ.q.shift();if(nx)nx();else DQ.n--};
+U.net={req:0,bytes:0,err:0};
+async function fetchRange(id,a,b){await dslot();try{return await fetchRange0(id,a,b)}catch(e){U.net.err++;throw e}finally{dfree()}}
+async function fetchRange0(id,a,b){const ac=new AbortController();const r=await gd(`files/${id}?alt=media`,{headers:{Range:`bytes=${a}-${b}`},signal:ac.signal});if(r.status!==206){ac.abort();throw new Error('sem_range')}const u=new Uint8Array(await r.arrayBuffer());U.net.req++;U.net.bytes+=u.length;return u}
 /* Leitura de PDF por pedaços, com "esqueleto" baixado em paralelo.
    O pdf.js percorre os objetos de todas as páginas um por um antes de mostrar a 1ª; num PDF de 100 MB
    isso vira centenas de idas e voltas ao Drive. Aqui lemos a tabela xref, achamos os objetos pequenos
    (páginas, árvore de páginas) e baixamos todos de uma vez, em paralelo. */
-async function rangeDoc(vol,auto,big){const len=vol.size;if(!len)throw new Error('sem_tamanho');const CH=32768;const cache=new Map();const inflight=new Map();
-const fetchRun=(c0,c1)=>{const k=c0+'-'+c1;if(inflight.has(k))return inflight.get(k);const go=n=>fetchRange(vol.id,c0*CH,Math.min(len,(c1+1)*CH)-1).catch(e=>{if(n<3)return new Promise(r=>setTimeout(r,500*(n+1))).then(()=>go(n+1));throw e});
+async function rangeDoc(vol,auto,big,noSkel){const len=vol.size;if(!len)throw new Error('sem_tamanho');const CH=32768;const cache=new Map();const inflight=new Map();
+const fetchRun=(c0,c1)=>{const k=c0+'-'+c1;if(inflight.has(k))return inflight.get(k);const go=n=>fetchRange(vol.id,c0*CH,Math.min(len,(c1+1)*CH)-1).catch(e=>{if(n<6)return new Promise(r=>setTimeout(r,700*(n+1))).then(()=>go(n+1));throw e});
 const p=go(0).then(d=>{for(let c=c0;c<=c1;c++)cache.set(c,d.subarray((c-c0)*CH,Math.min(d.length,(c-c0+1)*CH)));inflight.delete(k);return d});inflight.set(k,p);return p};
 const ensure=async(c0,c1)=>{const runs=[];let a=null;for(let c=c0;c<=c1;c++){if(!cache.has(c)){if(a==null)a=c}else if(a!=null){runs.push([a,c-1]);a=null}}if(a!=null)runs.push([a,c1]);await Promise.all(runs.map(([x,y])=>fetchRun(x,y)))};
 const read=async(a,b)=>{const c0=Math.floor(a/CH),c1=Math.floor((Math.min(len,b)-1)/CH);await ensure(c0,c1);const out=new Uint8Array(Math.min(len,b)-a);for(let c=c0;c<=c1;c++){const d=cache.get(c),s0=c*CH;const from=Math.max(a,s0),to=Math.min(b,s0+d.length);out.set(d.subarray(from-s0,to-s0),from-a)}return out};
-const nCh=Math.ceil(len/CH);const skel=pdfSkeleton(len,read,CH,nCh,ensure).catch(()=>{});
+const nCh=Math.ceil(len/CH);const skel=noSkel?null:pdfSkeleton(len,read,CH,nCh,ensure).catch(()=>{});
 const first=await read(0,Math.min(len,CH));
-const tr=new pdfjsLib.PDFDataRangeTransport(len,first);tr.requestDataRange=(b,e)=>{read(b,e).then(d=>tr.onDataRange(b,d)).catch(()=>{})};
+const tr=new pdfjsLib.PDFDataRangeTransport(len,first);tr.requestDataRange=(b,e)=>{read(b,e).then(d=>tr.onDataRange(b,d)).catch(err=>{U.rdErr=err&&err.message||'erro';const l=$('rload');if(l)l.textContent='Não consegui ler esse arquivo do Drive ('+U.rdErr+'). Toque em Conectar ao Drive e tente de novo.'})};
 const doc=await pdfjsLib.getDocument({...PDFX,range:tr,length:len,disableAutoFetch:!auto,disableStream:true,rangeChunkSize:CH}).promise;doc._skel=skel;return doc}
 async function pdfSkeleton(len,read,CH,nCh,ensure){const td=new TextDecoder('latin1');const tail=td.decode(await read(Math.max(0,len-32768),len));
 const mm=[...tail.matchAll(/startxref\s+(\d+)/g)].pop();if(!mm)return;let off=+mm[1];const offs=[];const seen=new Set();
@@ -664,9 +667,9 @@ for(let k=0;k<10&&off>0&&off<len&&!seen.has(off);k++){seen.add(off);let head=awa
   for(let e=0;e<n&&(e+1)*rw<=data.length;e++){const t=W[0]?num(e*rw,W[0]):1;if(t===1)offs.push(num(e*rw+W[0],W[1]))}
   const pv=/\/Prev\s+(\d+)/.exec(dict);off=pv?+pv[1]:0}}
 if(!offs.length)return;const so=[...new Set(offs)].filter(o=>o>0&&o<len).sort((a,b)=>a-b);const want=new Set();
-for(let q=0;q<so.length;q++){const o=so[q],nx=q+1<so.length?so[q+1]:len;if(nx-o<=98304){const c0=Math.floor(o/CH),c1=Math.floor((nx-1)/CH);for(let c=c0;c<=c1;c++)want.add(c)}}
-const list=[...want].sort((a,b)=>a-b).slice(0,1500);const runs=[];list.forEach(c=>{const r=runs[runs.length-1];if(r&&c-r[1]<=2)r[1]=c;else runs.push([c,c])});
-let qi=0;const worker=async()=>{while(qi<runs.length){const r=runs[qi++];await ensure(r[0],r[1]).catch(()=>{})}};await Promise.all(Array.from({length:8},worker))}
+for(let q=0;q<so.length;q++){const o=so[q],nx=q+1<so.length?so[q+1]:len;if(nx-o<=24576){const c0=Math.floor(o/CH),c1=Math.floor((nx-1)/CH);for(let c=c0;c<=c1;c++)want.add(c)}}
+const list=[...want].sort((a,b)=>a-b).slice(0,600);const runs=[];list.forEach(c=>{const r=runs[runs.length-1];if(r&&c-r[1]<=2)r[1]=c;else runs.push([c,c])});
+let qi=0;const worker=async()=>{while(qi<runs.length){const r=runs[qi++];await ensure(r[0],r[1]).catch(()=>{})}};await Promise.all(Array.from({length:4},worker))}
 function domColor(c){const x=c.getContext('2d',{willReadFrequently:true});const d=x.getImageData(0,0,c.width,c.height).data;const b={};const st=Math.max(4,Math.floor(d.length/4/4000))*4;
 for(let i=0;i<d.length;i+=st){const r=d[i],g=d[i+1],bl=d[i+2];const mx=Math.max(r,g,bl),mn=Math.min(r,g,bl);if(mx>235&&mn>215)continue;if(mx<25)continue;const sat=mx-mn;const k=(r>>5)+','+(g>>5)+','+(bl>>5);const e=b[k]||(b[k]={n:0,r:0,g:0,b:0});const wgt=1+sat/40;e.n+=wgt;e.r+=r*wgt;e.g+=g*wgt;e.b+=bl*wgt}
 const top=Object.values(b).sort((a,c)=>c.n-a.n)[0];if(!top)return'#7D1023';let[r,g,bl]=[top.r/top.n,top.g/top.n,top.b/top.n];const lum=.3*r+.59*g+.11*bl;if(lum>150){const f=150/lum;r*=f;g*=f;bl*=f}
@@ -674,11 +677,11 @@ return'#'+[r,g,bl].map(v=>Math.round(v).toString(16).padStart(2,'0')).join('')}
 async function coverFromDoc(id,doc){const pg=await doc.getPage(1);const v=pg.getViewport({scale:1});const sc=360/v.width;const vp=pg.getViewport({scale:sc});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
 await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;const rec={img:c.toDataURL('image/jpeg',.8),color:domColor(c)};await idb.put('cov',id,rec);U.cov[id]=rec;return rec}
 async function genCover(vol){if(U.cov[vol.id])return;await pdfReady();if(!window.pdfjsLib)return;
-const buf=await idb.get('pdf',vol.id).catch(()=>null);let doc;if(buf)doc=await pdfjsLib.getDocument({...PDFX,data:new Uint8Array(buf.slice(0))}).promise;else{if(!online())throw new Error('offline');doc=vol.zip?await pdfjsLib.getDocument({...PDFX,data:new Uint8Array(await zipEntry(vol))}).promise:await rangeDoc(vol)}
+const buf=await idb.get('pdf',vol.id).catch(()=>null);let doc;if(buf)doc=await pdfjsLib.getDocument({...PDFX,data:new Uint8Array(buf.slice(0))}).promise;else{if(!online())throw new Error('offline');doc=vol.zip?await pdfjsLib.getDocument({...PDFX,data:new Uint8Array(await zipEntry(vol))}).promise:await rangeDoc(vol,false,false,true)}
 try{await Promise.race([coverFromDoc(vol.id,doc),new Promise((_,j)=>setTimeout(()=>j(new Error('demorou')),30000))])}finally{doc.destroy&&doc.destroy()}}
 const covQ=[];let covRun=false;
 function queueCovers(vols,front){vols.forEach(v=>{if(!U.cov[v.id]&&!covQ.includes(v)){front?covQ.unshift(v):covQ.push(v)}});runCovers()}
-async function runCovers(){if(covRun)return;covRun=true;let n=0;while(covQ.length&&online()){if(!tok||Date.now()>tokExp-60000)break;const v=covQ.shift();if((U.covFail[v.id]||0)>=2)continue;try{await genCover(v);n++;if(n%3===0)render()}catch(e){U.covFail[v.id]=(U.covFail[v.id]||0)+1;if(e.message==='sem_range'){U.noRange=1;break}}}covRun=false;if(n)render()}
+async function runCovers(){if(covRun)return;covRun=true;let n=0;while(covQ.length&&online()){while(U.rd)await sleep(1500);if(!tok||Date.now()>tokExp-60000)break;const v=covQ.shift();if((U.covFail[v.id]||0)>=2)continue;try{await genCover(v);n++;if(n%3===0)render()}catch(e){U.covFail[v.id]=(U.covFail[v.id]||0)+1;if(e.message==='sem_range'){U.noRange=1;break}}}covRun=false;if(n)render()}
 function wantFileCovers(){if(!online())return;S.lib.filter(w=>w.vols&&!w.cap&&capaSrc(w)==='arquivo').forEach(w=>queueCovers(w.vols.slice(0,1)));mdAll()}
 const capaSrc=w=>S.covers[w.id]?'personalizada':((S.ovr[w.id]||{}).capa||S.set.capaPadrao);
 const volCover=(w,v)=>{if(S.covers[w.id])return S.covers[w.id];const src=capaSrc(w);const fv=w.vols&&(w.vols.find(x=>x.v===v)||w.vols[0]);const f=fv&&U.cov[fv.id]&&U.cov[fv.id].img;const md=fv?mdCov(w,fv.v):null;const site=w.cover&&/^https:\/\//.test(w.cover)?w.cover:null;const ex=(S.ovr[w.id]||{}).capa;if(ex==='site')return md||site||null;if(ex==='arquivo')return f||null;return w.cap?(md||f||site):(f||md||site)};
