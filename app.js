@@ -1,4 +1,4 @@
-const APPV='2026-12-22b';
+const APPV='2026-12-22c';
 const pdfReady=()=>Promise.race([window.__pdfReady||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
 const PDFX={wasmUrl:new URL('./',location.href).href,isEvalSupported:false};
 
@@ -491,8 +491,13 @@ if(/\.pdf$/i.test(name)&&!/(^|\/)__MACOSX\//.test(name)&&(method===0||method===8
 async function zipEntry(vol,onp){const z=vol.zip;const h=await rangeBuf(z.fid,z.off,z.off+29);const hv=new DataView(h.buffer);const start=z.off+30+hv.getUint16(26,true)+hv.getUint16(28,true);
 const raw=await rangeBuf(z.fid,start,start+z.csize-1,onp);if(z.method===0){onp&&onp(100);return raw.buffer}
 const ab=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();onp&&onp(100);return ab}
-const volBytes=(vol,onp)=>vol.zip?zipEntry(vol,onp):fetchPdf(vol.id,vol.size,onp);
+const volBytes=(vol,onp)=>vol.zip?zipEntry(vol,onp):vol.size>8e6?fetchPar(vol.id,vol.size,onp):fetchPdf(vol.id,vol.size,onp);
 const baseName=n=>n.split('/').pop();
+async function fetchPar(fid,size,onp,parts=4){const seg=Math.ceil(size/parts);const out=new Uint8Array(size);const got=new Array(parts).fill(0);
+const one=async(i,n=0)=>{const a=i*seg,b=Math.min(size,(i+1)*seg)-1;if(a>b)return;try{const r=await gd(`files/${fid}?alt=media`,{headers:{Range:`bytes=${a}-${b}`}});if(r.status!==206)throw new Error('sem_range');
+const rd=r.body.getReader();let p=a;got[i]=0;for(;;){const{done,value}=await rd.read();if(done)break;out.set(value,p);p+=value.length;got[i]+=value.length;U.net.bytes+=value.length;onp&&onp(Math.min(99,Math.floor(got.reduce((x,y)=>x+y,0)/size*100)))}
+if(p!==b+1)throw new Error('incompleto')}catch(e){if(n<4){await sleep(800*(n+1));return one(i,n+1)}throw e}};
+await Promise.all(Array.from({length:parts},(_,i)=>one(i)));onp&&onp(100);return out.buffer}
 async function fetchPdf(fid,size,onp){const r=await gd(`files/${fid}?alt=media`);const len=size||+r.headers.get('content-length')||0;
 if(!r.body||!len){const b=await r.arrayBuffer();onp&&onp(100);return b}const rd=r.body.getReader();const parts=[];let got=0;
 for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onp&&onp(Math.min(99,Math.round(got/len*100)))}
@@ -502,7 +507,7 @@ S.tmp=S.tmp||{};U.pre={};const BIG=60e6;
 async function keepTmp(vol,buf){if(S.dl[vol.id]||S.tmp[vol.id]||!buf)return;try{await idb.put('pdf',vol.id,buf);S.tmp[vol.id]=Date.now();saveLocal()}catch(e){}}
 function rolling(w,vol){if(!w.vols)return;const i=w.vols.indexOf(vol);const nx=w.vols[i+1];const keep=new Set([vol.id,nx&&nx.id]);
 Object.keys(S.tmp).forEach(k=>{if(!keep.has(k)){idb.del('pdf',k).catch(()=>{});delete S.tmp[k]}});saveLocal();
-if(nx&&L().baixarProximo&&online()&&!S.dl[nx.id]&&!S.tmp[nx.id]&&!U.pre[nx.id]&&(nx.zip||(nx.size||0)<=BIG)){U.pre[nx.id]=1;idb.get('pdf',nx.id).catch(()=>null).then(h=>h?null:volBytes(nx).then(b=>keepTmp(nx,b))).catch(()=>{}).finally(()=>{delete U.pre[nx.id]})}}
+if(nx&&L().baixarProximo&&online()&&!S.dl[nx.id]&&!S.tmp[nx.id]&&!U.pre[nx.id]){U.pre[nx.id]=1;idb.get('pdf',nx.id).catch(()=>null).then(h=>h?null:volBytes(nx).then(b=>keepTmp(nx,b))).catch(()=>{}).finally(()=>{delete U.pre[nx.id]})}}
 let dlQ=Promise.resolve();
 function dl(id,v){const w=W(id);const vol=w&&w.vols&&w.vols.find(x=>x.v===v);if(!vol){toast('Conecte o Drive para baixar volumes de verdade.');return}const k=vol.id;
 if(S.dl[k]){idb.del('pdf',k).catch(()=>{});delete S.dl[k];saveLocal();render();toast(`${unit(w)} ${v} removido do aparelho.`);return}if(U.loading[k]!=null)return;
@@ -531,12 +536,11 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 async function openPdf(){const o=U.rd;const w=W(o.id);const vol=w.vols.find(x=>x.v===o.v)||w.vols[0];o.v=vol.v;o.mode=modeFor(w);const r=$('reader');r.style.background=rdBg();
 r.innerHTML=`<div class="rmenu on"><div class="rtop2"><button class="rbtn" data-act="rclose" aria-label="Voltar">←</button><div class="rtt"><b>${esc(w.t)}</b><span>${w.k!=='livro'?unit(w)+' '+o.v:''}</span></div></div></div><div class="stage2"><p id="rload" class="rload">Abrindo…</p></div>`;r.classList.add('show');keepAwake(true);
 try{await pdfReady();if(!window.pdfjsLib)throw new Error('O leitor de PDF não carregou. Abra o app com internet uma vez.');
-const slow=setTimeout(()=>{const l=$('rload');if(l&&U.rd===o&&/^(Abrindo|Carregando)/.test(l.textContent))l.textContent='Ainda abrindo… Se não abrir, toque em “Conectar ao Drive” (o acesso pode ter expirado) e tente de novo.'},20000);
+const slow=setTimeout(()=>{const l=$('rload');if(l&&U.rd===o&&/^Abrindo/.test(l.textContent))l.textContent='Ainda abrindo… Se não abrir, toque em “Conectar ao Drive” (o acesso pode ter expirado) e tente de novo.'},20000);
 let buf=await idb.get('pdf',vol.id).catch(()=>null);let doc;
 if(buf)doc=await pdfjsLib.getDocument({...PDFX,data:new Uint8Array(buf.slice?buf.slice(0):buf)}).promise;
 else{if(!navigator.onLine)throw new Error('Sem internet e esse volume não está baixado.');
-if(!vol.zip&&vol.size){const small=vol.size<=BIG;const l0=$('rload');if(l0)l0.textContent='Abrindo… lendo o índice do PDF';const n0={...U.net};const prog=setInterval(()=>{const l=$('rload');if(!l||U.rd!==o||o.doc){clearInterval(prog);return}if(/^Abrindo/.test(l.textContent))l.textContent=`Abrindo… lendo o índice do PDF (${U.net.req-n0.req} pedaços, ${((U.net.bytes-n0.bytes)/1e6).toFixed(1)} MB${U.net.err-n0.err?`, ${U.net.err-n0.err} falhas`:''})`},700);doc=await rangeDoc(vol,small,true);if(small)doc.getData().then(d=>keepTmp(vol,d.buffer.slice(d.byteOffset,d.byteOffset+d.byteLength))).catch(()=>{})}
-else{buf=await volBytes(vol,p=>{const l=$('rload');if(l)l.textContent=`Carregando ${p}%`});keepTmp(vol,buf);doc=await pdfjsLib.getDocument({...PDFX,data:new Uint8Array(buf.slice(0))}).promise}}
+const t0=Date.now();buf=await volBytes(vol,p=>{const l=$('rload');if(l){const mb=vol.size?` de ${Math.round(vol.size/1e6)} MB`:'';const sec=(Date.now()-t0)/1000;const sp=sec>1&&p>0?` · ${(vol.size*p/100/1e6/sec).toFixed(1)} MB/s`:'';l.textContent=`Carregando ${p}%${mb}${sp}`}});await keepTmp(vol,buf);doc=await pdfjsLib.getDocument({...PDFX,data:new Uint8Array(buf.slice(0))}).promise}
 clearTimeout(slow);if(U.rd!==o){doc.destroy&&doc.destroy();return}setTimeout(()=>{if(U.rd===o)rolling(w,vol)},6000);if(U.rd!==o)return;o.doc=doc;o.total=doc.numPages;
 if(vol.pages!==doc.numPages){vol.pages=doc.numPages;const kn=w.vols.filter(x=>x.pages);w.pp=Math.round(kn.reduce((s,x)=>s+x.pages,0)/kn.length);save()}
 if(!U.cov[vol.id])coverFromDoc(vol.id,doc).then(()=>{}).catch(()=>{});
