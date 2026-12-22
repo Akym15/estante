@@ -1,4 +1,4 @@
-const APPV='2026-12-22c';
+const APPV='2026-12-22d';
 const pdfReady=()=>Promise.race([window.__pdfReady||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
 const PDFX={wasmUrl:new URL('./',location.href).href,isEvalSupported:false};
 
@@ -584,7 +584,7 @@ setTimeout(()=>{ns.filter(n=>n>=1&&n<=o.total).reduce((pr,n)=>pr.then(()=>U.rd==
 async function drawPages(anim){const o=U.rd;if(!o||!o.doc)return;const st=$('stg');if(!st)return;const m=o.mode;
 if(isWeb(m)){updateBars();return webtoon2()}
 if(o.endScreen){o.shown=1;st.innerHTML=transHtml();st.classList.remove('scroll');updateBars();return}
-o.pg=spreadStart(o.pg);const pages=[o.pg];if(spreadOn()&&o.pg+1<=o.total&&!(L().capaSozinha&&o.pg===1))pages.push(o.pg+1);
+const pages=[o.pg];if(spreadOn()&&o.pg+1<=o.total&&!(L().capaSozinha&&o.pg===1))pages.push(o.pg+1);
 const tk=o.tk=(o.tk||0)+1;const loaded=await Promise.all(pages.map(n=>o.doc.getPage(n)));if(tk!==o.tk)return;
 if(loaded.length===2&&loaded.some(p=>{const v=p.getViewport({scale:1});return v.width>v.height})){loaded.length=1;pages.length=1}
 o.shown=pages.length;updateBars();const sc=L().escala;const z=o.zoom||1;const BW=(st.clientWidth-(pages.length>1?2:0))/pages.length,BH=st.clientHeight;
@@ -594,7 +594,9 @@ st.innerHTML='';st.append(box);st.classList.toggle('scroll',!(sc==='tela'||sc===
 function transHtml(){const o=U.rd;const w=W(o.id);const nx=(w.vols||[]).find(x=>x.v>o.v);
 return`<div class="trans"><p>Você terminou</p><h2>${esc(w.t)}${w.k!=='livro'?' · '+unit(w)+' '+o.v:''}</h2>${nx?`<p style="margin-top:22px">A seguir</p><h3>${unit(w)} ${nx.v}</h3><button class="rbtn on" data-act="rvol" data-v="1">Abrir ${unit(w)} ${nx.v}</button>`:`<p style="margin-top:22px">${w.k==='livro'?'Fim do livro.':'Esse é o último volume que você tem no Drive.'}</p>`}<button class="rbtn" data-act="rclose" style="margin-top:12px">Voltar à estante</button></div>`}
 function nextPage(){const o=U.rd;if(o.endScreen){openVol(1);return}if(o.pg+(o.shown||1)>o.total){o.endScreen=true;record(o.total);drawPages('next');return}go(o.pg+(o.shown||1),'next')}
-function prevPage(){const o=U.rd;if(o.endScreen){o.endScreen=false;drawPages('prev');return}if(o.pg<=1){openVol(-1);return}go(spreadStart(Math.max(1,o.pg-1)),'prev')}
+const isWide=async(o,n)=>{o.wide=o.wide||{};if(o.wide[n]==null){try{const v=(await o.doc.getPage(n)).getViewport({scale:1});o.wide[n]=v.width>v.height}catch(e){o.wide[n]=false}}return o.wide[n]};
+async function prevPage(){const o=U.rd;if(o.endScreen){o.endScreen=false;drawPages('prev');return}if(o.pg<=1){openVol(-1);return}
+if(!o.doc||isWeb(o.mode)||!spreadOn()){go(o.pg-1,'prev');return}const a=o.pg-1;if(a<=1||await isWide(o,a)||(L().capaSozinha&&a-1===1)||await isWide(o,a-1)){go(a,'prev');return}go(a-1,'prev')}
 function openVol(dir){const o=U.rd;const w=W(o.id);const vs=w.vols||[];const i=vs.findIndex(x=>x.v===o.v);const t=vs[i+dir];if(!t){toast(dir>0?'Não há próximo volume.':'Esse é o primeiro volume.');return}
 ensureTok();const mode=o.mode;U.rd={id:w.id,v:t.v,pg:1};const p=S.prog[w.id];if(dir>0&&p&&t.v>p.v){p.v=t.v;p.p=0;p.pg=0;save()}reader();U.rd.mode=mode}
 function tapAct(x,y){const o=U.rd;const z=L().zonas;if(isWeb(o.mode))return z==='off'?'menu':y<1/3?'up':y>2/3?'down':'menu';let a='menu';
@@ -680,12 +682,49 @@ const top=Object.values(b).sort((a,c)=>c.n-a.n)[0];if(!top)return'#7D1023';let[r
 return'#'+[r,g,bl].map(v=>Math.round(v).toString(16).padStart(2,'0')).join('')}
 async function coverFromDoc(id,doc){const pg=await doc.getPage(1);const v=pg.getViewport({scale:1});const sc=360/v.width;const vp=pg.getViewport({scale:sc});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
 await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;const rec={img:c.toDataURL('image/jpeg',.8),color:domColor(c)};await idb.put('cov',id,rec);U.cov[id]=rec;return rec}
-async function genCover(vol){if(U.cov[vol.id])return;await pdfReady();if(!window.pdfjsLib)return;
+/* Capa rápida: lê só o índice do PDF e a imagem da 1ª página (uns 6 pedidos), sem baixar o volume */
+const inflateZ=async u=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+function pngUnpred(data,cols){const out=new Uint8Array(Math.floor(data.length/(cols+1))*cols);let prev=new Uint8Array(cols);for(let r=0;(r+1)*(cols+1)<=data.length;r++){const f=data[r*(cols+1)];const row=data.subarray(r*(cols+1)+1,(r+1)*(cols+1));const cur=out.subarray(r*cols,(r+1)*cols);
+for(let x=0;x<cols;x++){const a=x>0?cur[x-1]:0,up=prev[x],c=x>0?prev[x-1]:0;let v=row[x];if(f===1)v+=a;else if(f===2)v+=up;else if(f===3)v+=(a+up)>>1;else if(f===4){const p=a+up-c,pa=Math.abs(p-a),pb=Math.abs(p-up),pc=Math.abs(p-c);v+=(pa<=pb&&pa<=pc)?a:(pb<=pc?up:c)}cur[x]=v&255}prev=cur}return out}
+const dictOf=(s,key)=>{const m=new RegExp('/'+key+'\\s*(<<|(\\d+)\\s+\\d+\\s+R)').exec(s);if(!m)return null;if(m[2])return{ref:+m[2]};let i=m.index+m[0].length,d=1;const st=i;while(i<s.length&&d>0){if(s.startsWith('<<',i)){d++;i+=2}else if(s.startsWith('>>',i)){d--;i+=2}else i++}return{dict:s.slice(st,i-2)}};
+const refOf=(s,key)=>{const m=new RegExp('/'+key+'\\s+(\\d+)\\s+\\d+\\s+R').exec(s);return m?+m[1]:null};
+async function pdfObjects(vol){const len=vol.size;const td=new TextDecoder('latin1');const rd=(a,b)=>fetchRange(vol.id,a,Math.min(len,b)-1);
+const tA=Math.max(0,len-65536);const tB=await rd(tA,len);const tail=td.decode(tB);const at=(a,n)=>a>=tA&&a+n<=len?Promise.resolve(tB.subarray(a-tA,a-tA+n)):rd(a,a+n);
+const mm=[...tail.matchAll(/startxref\s+(\d+)/g)].pop();if(!mm)throw new Error('sem xref');const off={},cmp={};let root=null,x=+mm[1];const seen=new Set();
+for(let k=0;k<8&&x>0&&x<len&&!seen.has(x);k++){seen.add(x);let b=await at(x,Math.min(65536,len-x));let s=td.decode(b);let trl='';
+ if(/^\s*xref/.test(s)){let i=s.indexOf('xref')+4;const ws=()=>{while(i<s.length&&/\s/.test(s[i]))i++};
+  for(let g=0;g<5000;g++){ws();if(s.startsWith('trailer',i))break;const m=/^(\d+)\s+(\d+)/.exec(s.slice(i,i+40));if(!m)break;i+=m[0].length;ws();const st=+m[1],cnt=+m[2];
+   if(i+cnt*20>s.length){b=await at(x,Math.min(len-x,i+cnt*20+4096));s=td.decode(b)}for(let e=0;e<cnt;e++){const en=s.substr(i+e*20,20);if(en[17]==='n'&&off[st+e]==null&&cmp[st+e]==null)off[st+e]=+en.slice(0,10)}i+=cnt*20}trl=s.slice(i,i+4000)}
+ else{const d0=s.indexOf('<<'),sp=s.indexOf('stream',d0);if(d0<0||sp<0)break;const dict=s.slice(d0,sp);trl=dict;const W=(/\/W\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s*\]/.exec(dict)||[]).slice(1).map(Number);const L=+((/\/Length\s+(\d+)(?!\s+\d+\s+R)/.exec(dict)||[])[1]||0);if(W.length<3||!L)break;
+  const size=+((/\/Size\s+(\d+)/.exec(dict)||[])[1]||0);const idx=((/\/Index\s*\[([\d\s]+)\]/.exec(dict)||[])[1]||('0 '+size)).trim().split(/\s+/).map(Number);let ds=sp+6;if(s[ds]==='\r')ds++;if(s[ds]==='\n')ds++;
+  let data=await at(x+ds,L);if(/FlateDecode/.test(dict))data=await inflateZ(data);const pr=+((/\/Predictor\s+(\d+)/.exec(dict)||[])[1]||1);const rw=W[0]+W[1]+W[2];if(pr>=10)data=pngUnpred(data,+((/\/Columns\s+(\d+)/.exec(dict)||[])[1]||rw));
+  const num=(o,n)=>{let v=0;for(let q=0;q<n;q++)v=v*256+data[o+q];return v};let e=0;for(let p=0;p<idx.length;p+=2){for(let q=0;q<idx[p+1]&&(e+1)*rw<=data.length;q++,e++){const on=idx[p]+q;const t=W[0]?num(e*rw,W[0]):1;if(off[on]!=null||cmp[on]!=null)continue;if(t===1)off[on]=num(e*rw+W[0],W[1]);else if(t===2)cmp[on]=[num(e*rw+W[0],W[1]),num(e*rw+W[0]+W[1],W[2])]}}}
+ if(!root){const r=/\/Root\s+(\d+)\s+\d+\s+R/.exec(trl);if(r)root=+r[1]}const pv=/\/Prev\s+(\d+)/.exec(trl);x=pv?+pv[1]:0}
+const stm={};async function obj(n){if(off[n]!=null){const a=off[n];const b=await at(a,Math.min(16384,len-a));const s=td.decode(b);const i=s.indexOf('obj');const e1=s.indexOf('endobj');const st=s.indexOf('stream',i);const isS=st>0&&(e1<0||st<e1);let sa=null;if(isS){let d=st+6;if(s[d]==='\r')d++;if(s[d]==='\n')d++;sa=a+d}return{body:s.slice(i+3,isS?st:(e1>0?e1:s.length)),sa}}
+ if(cmp[n]){const[sn]=cmp[n];if(!stm[sn]){const o=await obj(sn);const L=await lenOf(o.body);const txt=td.decode(await inflateZ(await rd(o.sa,o.sa+L)));const N=+/\/N\s+(\d+)/.exec(o.body)[1],F=+/\/First\s+(\d+)/.exec(o.body)[1];const ns=txt.slice(0,F).trim().split(/\s+/).map(Number);const objs={};for(let q=0;q<N;q++){objs[ns[2*q]]=txt.slice(F+ns[2*q+1],q+1<N?F+ns[2*q+3]:txt.length)}stm[sn]=objs}return{body:stm[sn][n]||'',sa:null}}
+ throw new Error('objeto '+n)}
+async function lenOf(body){const m=/\/Length\s+(\d+)(\s+\d+\s+R)?/.exec(body);if(!m)return 0;if(m[2]){const o=await obj(+m[1]);return +o.body.trim().split(/\s+/)[0]}return +m[1]}
+return{root,obj,lenOf,rd}}
+async function fastCover(vol){const P=await pdfObjects(vol);if(!P.root)throw new Error('sem raiz');const cat=(await P.obj(P.root)).body;let node=(await P.obj(refOf(cat,'Pages'))).body;let res=null;
+for(let d=0;d<12;d++){const r=dictOf(node,'Resources');if(r)res=r;if(/\/Type\s*\/Page(?![a-z])/.test(node))break;const k=/\/Kids\s*\[\s*(\d+)\s+\d+\s+R/.exec(node);if(!k)throw new Error('sem páginas');node=(await P.obj(+k[1])).body}
+if(!res)throw new Error('sem recursos');let rs=res.ref?(await P.obj(res.ref)).body:res.dict;let xo=dictOf(rs,'XObject');if(!xo)throw new Error('sem imagem');let xs=xo.ref?(await P.obj(xo.ref)).body:xo.dict;
+let refs=[...xs.matchAll(/\/[^\s/<>\[\]()]+\s+(\d+)\s+\d+\s+R/g)].map(m=>+m[1]).slice(0,8);let best=null;
+for(let pass=0;pass<2&&!best;pass++){for(const r of refs){const o=await P.obj(r);if(/\/Subtype\s*\/Form/.test(o.body)&&pass===0){const fr=dictOf(o.body,'Resources');if(fr){const fb=fr.ref?(await P.obj(fr.ref)).body:fr.dict;const fx=dictOf(fb,'XObject');if(fx){const fxs=fx.ref?(await P.obj(fx.ref)).body:fx.dict;refs=refs.concat([...fxs.matchAll(/\/[^\s/<>\[\]()]+\s+(\d+)\s+\d+\s+R/g)].map(m=>+m[1]))}}continue}
+ if(!/\/Subtype\s*\/Image/.test(o.body))continue;const Wd=+((/\/Width\s+(\d+)/.exec(o.body)||[])[1]||0),Hd=+((/\/Height\s+(\d+)/.exec(o.body)||[])[1]||0);if(!best||Wd*Hd>best.a)best={o,a:Wd*Hd}}}
+if(!best)throw new Error('sem imagem');const fl=(/\/Filter\s*(\[[^\]]*\]|\/\w+)/.exec(best.o.body)||[])[1]||'';if(!/DCTDecode/.test(fl)||/Flate|LZW|JPX|JBIG/.test(fl))throw new Error('formato '+fl);
+const L=await P.lenOf(best.o.body);const jpg=await P.rd(best.o.sa,best.o.sa+L);const bmp=await createImageBitmap(new Blob([jpg],{type:'image/jpeg'}));
+const sc=360/bmp.width;const c=document.createElement('canvas');c.width=360;c.height=Math.round(bmp.height*sc);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);bmp.close&&bmp.close();
+const rec={img:c.toDataURL('image/jpeg',.8),color:domColor(c)};await idb.put('cov',vol.id,rec);U.cov[vol.id]=rec;return rec}
+async function genCover(vol){if(U.cov[vol.id])return;
+if(!vol.zip&&vol.size>8e6&&online()){const has=await idb.get('pdf',vol.id).catch(()=>null);if(!has){try{await fastCover(vol);return}catch(e){if(vol.size>30e6)throw e}}}
+await pdfReady();if(!window.pdfjsLib)return;
 const buf=await idb.get('pdf',vol.id).catch(()=>null);let doc;if(buf)doc=await pdfjsLib.getDocument({...PDFX,data:new Uint8Array(buf.slice(0))}).promise;else{if(!online())throw new Error('offline');doc=vol.zip?await pdfjsLib.getDocument({...PDFX,data:new Uint8Array(await zipEntry(vol))}).promise:await rangeDoc(vol,false,false,true)}
 try{await Promise.race([coverFromDoc(vol.id,doc),new Promise((_,j)=>setTimeout(()=>j(new Error('demorou')),30000))])}finally{doc.destroy&&doc.destroy()}}
 const covQ=[];let covRun=false;
 function queueCovers(vols,front){vols.forEach(v=>{if(!U.cov[v.id]&&!covQ.includes(v)){front?covQ.unshift(v):covQ.push(v)}});runCovers()}
-async function runCovers(){if(covRun)return;covRun=true;let n=0;while(covQ.length&&online()){while(U.rd)await sleep(1500);if(!tok||Date.now()>tokExp-60000)break;const v=covQ.shift();if((U.covFail[v.id]||0)>=2)continue;try{await genCover(v);n++;if(n%3===0)render()}catch(e){U.covFail[v.id]=(U.covFail[v.id]||0)+1;if(e.message==='sem_range'){U.noRange=1;break}}}covRun=false;if(n)render()}
+async function runCovers(){if(covRun)return;covRun=true;let n=0;
+const wk=async()=>{while(covQ.length&&online()){while(U.rd)await sleep(1500);if(!tok||Date.now()>tokExp-60000)break;const v=covQ.shift();if(!v||(U.covFail[v.id]||0)>=2)continue;try{await genCover(v);n++;if(n%3===0)render()}catch(e){U.covFail[v.id]=(U.covFail[v.id]||0)+1}}};
+await Promise.all([wk(),wk(),wk()]);covRun=false;if(n)render()}
 function wantFileCovers(){if(!online())return;S.lib.filter(w=>w.vols&&!w.cap&&capaSrc(w)==='arquivo').forEach(w=>queueCovers(w.vols.slice(0,1)));mdAll()}
 const capaSrc=w=>S.covers[w.id]?'personalizada':((S.ovr[w.id]||{}).capa||S.set.capaPadrao);
 const volCover=(w,v)=>{if(S.covers[w.id])return S.covers[w.id];const src=capaSrc(w);const fv=w.vols&&(w.vols.find(x=>x.v===v)||w.vols[0]);const f=fv&&U.cov[fv.id]&&U.cov[fv.id].img;const md=fv?mdCov(w,fv.v):null;const site=w.cover&&/^https:\/\//.test(w.cover)?w.cover:null;const ex=(S.ovr[w.id]||{}).capa;if(ex==='site')return md||site||null;if(ex==='arquivo')return f||null;return w.cap?(md||f||site):(f||md||site)};
