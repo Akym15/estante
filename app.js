@@ -1,4 +1,4 @@
-const APPV='2026-12-22h';
+const APPV='2026-12-22i';
 const pdfReady=()=>Promise.race([window.__pdfReady||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
 const PDFX={wasmUrl:new URL('./',location.href).href,isEvalSupported:false};
 
@@ -748,7 +748,7 @@ list.forEach(w=>{if(g==='tipo')add({manga:'Mangás',hq:'HQs',livro:'Livros'}[w.k
 else if(g==='status'){const p=S.prog[w.id];const done=p&&(w.k==='livro'?p.pg>=w.pp:p.read>=w.n);add(done?'Concluídos':p?'Lendo':'Não iniciados',w)}
 else add(S.rate[w.id]?'★'.repeat(S.rate[w.id]):'Sem nota',w)});
 return[...map.entries()].sort((a,b)=>g==='nota'?b[0].localeCompare(a[0]):g==='status'?['Lendo','Não iniciados','Concluídos'].indexOf(a[0])-['Lendo','Não iniciados','Concluídos'].indexOf(b[0]):b[1].length-a[1].length)}
-function modules(list){const mainW=($('main').clientWidth||900)-(innerWidth<600?40:110);const cols=mainW>=1080?2:1;const mw=Math.floor((mainW-18*(cols-1))/cols)-(innerWidth<600?50:70);
+function modules(list){const mainW=($('main').clientWidth||900)-(innerWidth<600?40:110);const cols=U.face==='box'?1:(mainW>=1080?2:1);const mw=Math.floor((mainW-18*(cols-1))/cols)-(innerWidth<600?50:70);
 const lbl={tipo:'Tipo',genero:'Gênero',status:'Status',nota:'Nota'}[U.group||'tipo'];
 return`<div class="mods" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${groupsOf(list).map(([n,ws])=>`<section class="mod"><div class="mhd"><span class="pill">${lbl} · ${esc(n)}</span><span class="small">${ws.length} ${ws.length===1?'obra':'obras'}</span></div>${bookcase(ws,mw)}</section>`).join('')}</div>`}
 /* Voz (Web Speech API do navegador) */
