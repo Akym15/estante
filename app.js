@@ -1,4 +1,4 @@
-const APPV='2026-12-23i';
+const APPV='2026-12-23j';
 const pdfReady=()=>Promise.race([window.__pdfReady||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
 const PDFX={wasmUrl:new URL('./',location.href).href,isEvalSupported:false};
 
@@ -783,7 +783,7 @@ $('rmd').onchange=e=>{(S.ovr[w.id]=S.ovr[w.id]||{}).modo=e.target.value;o.mode=e
 $('rsc').onchange=e=>{L().escala=e.target.value;saveLocal();drawPages()};wireStage($('stg'));thumbsInit();drawPages()}
 /* Miniaturas das páginas na barra de baixo (só desenha as que estão à vista, com o menu aberto) */
 function thumbsInit(){const o=U.rd,box=$('rth');if(!o||!box)return;o.thc=o.thc||new Map();o.thq=[];
-box.onclick=e=>{const b=e.target.closest('[data-th]');if(b)go(+b.dataset.th)};
+box.onclick=e=>{const b=e.target.closest('[data-th]');if(b){o.thUser=Date.now();o.thClick=+b.dataset.th;go(+b.dataset.th)}};const mark=()=>{o.thUser=Date.now()};['pointerdown','touchstart','wheel','scroll'].forEach(ev=>box.addEventListener(ev,()=>{if(ev!=='scroll'||!o.thAuto)mark()},{passive:true}));
 o.thObs=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){const n=+en.target.dataset.th;if(!o.thc.has(n)&&!o.thq.includes(n))o.thq.push(n)}});thumbRun()},{root:box,rootMargin:'0px 400px'});
 box.querySelectorAll('[data-th]').forEach(b=>{const n=+b.dataset.th;if(o.thc.has(n))thumbPut(b,o.thc.get(n));o.thObs.observe(b)})}
 function thumbPut(b,url){if(b.querySelector('img'))return;const im=document.createElement('img');im.src=url;im.alt='';b.prepend(im);b.classList.add('ok')}
@@ -795,7 +795,8 @@ try{while(U.rd===o&&U.menu&&o.thq.length){const cur=o.pg;o.thq.sort((a,b)=>Math.
 function thumbSync(){const o=U.rd,box=$('rth');if(!o||!box)return;const a=o.pg,b2=o.shown>1?o.pg+1:o.pg;box.querySelectorAll('.th.on').forEach(x=>x.classList.remove('on'));
 for(let n=a;n<=b2;n++){const el=box.querySelector(`[data-th="${n}"]`);if(el)el.classList.add('on')}
 const p=$('rthp');if(p)p.textContent=o.endScreen?'Fim do '+unit(W(o.id)).replace('.','').toLowerCase():`${b2>a?'Páginas '+a+'–'+b2:'Página '+a} de ${o.total}`;
-if(U.menu){const el=box.querySelector(`[data-th="${a}"]`);if(el){const r=el.getBoundingClientRect(),R=box.getBoundingClientRect();box.scrollBy({left:(r.left+r.width/2)-(R.left+R.width/2),behavior:o.thSeen?'smooth':'auto'});o.thSeen=1}thumbRun()}else o.thSeen=0}
+if(U.menu){const key=a+'|'+(U.menu?1:0);const busy=Date.now()-(o.thUser||0)<2500;
+ if(o.thKey!==key){if(!busy){const el=box.querySelector(`[data-th="${a}"]`);if(el){const r=el.getBoundingClientRect(),R=box.getBoundingClientRect();const d=(r.left+r.width/2)-(R.left+R.width/2);if(Math.abs(d)>r.width){o.thAuto=1;box.scrollLeft+=d;setTimeout(()=>{o.thAuto=0},80)}}}o.thKey=key}thumbRun()}else o.thKey=null}
 function updateBars(){const o=U.rd;if(!o||!o.doc)return;const w=W(o.id);const vk=vkey(w,o.v);const b=$('rdl');if(b)b.textContent=S.dl[vk]?'Offline ✓':U.loading[vk]!=null?`Baixando ${U.loading[vk]}%`:'Baixar';
 const s=$('rs');if(s)s.value=o.pg;const m=o.mode;const l=$('rl'),rr=$('rr');if(l){l.textContent=m==='rtl'?o.total:o.pg;rr.textContent=m==='rtl'?o.pg:o.total}
 const pn=$('rpgn');if(pn){pn.textContent=o.endScreen?'':`${o.pg}${o.shown>1?'-'+(o.pg+1):''} / ${o.total}`;pn.hidden=U.menu||!L().numero}thumbSync()}
@@ -1084,6 +1085,8 @@ if(t.dataset.ovr){const[id,f]=t.dataset.ovr.split('|');const o=S.ovr[id]=S.ovr[i
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.set&&t.type==='range'){const b=t.parentNode.querySelector('b');if(b)b.textContent=t.value+(/brilho|margem/.test(t.dataset.set)?'%':'')}});
 function ensureTok(){if(S.cfg.ok&&S.cfg.clientId&&!online()&&window.google&&google.accounts&&google.accounts.oauth2)token().catch(()=>{})}
 const covStatus=()=>{const all=[];(S.lib||[]).forEach(w=>{if(!w.vols)return;const fs=w.cap?volGroups(w).map(g=>w.vols.find(x=>x.v===g.chs[0])).filter(Boolean):w.vols;fs.forEach(v=>{if(capPref(w)==='arquivo'||!mdCov(w,v.v))all.push(v.id)})});const ok=all.filter(id=>U.cov[id]).length;const f=Object.keys(U.covFail).length;return`<p class="small" style="margin-top:8px"><b>Capas dos arquivos: ${ok} de ${all.length} prontas</b>${covQ.length?` · ${covQ.length} na fila (continua enquanto o app está aberto e conectado)`:''}${f?` · ${f} com erro`:''}. Cada capa é feita uma vez só e fica salva no seu Drive para os outros aparelhos${U.pack?` (${Object.keys(U.pack).length} já salvas lá)`:''}.</p>`};
+const covErrList=()=>{const ids=Object.keys(U.covErr||{});if(!ids.length)return'';const byId={};(S.lib||[]).forEach(w=>(w.vols||[]).forEach(v=>{byId[v.id]=[w,v]}));
+return`<section class="card"><details${U.odet&&U.odet.err?' open':''} data-det="err"><summary class="small" style="cursor:pointer;font-weight:600">Capas que deram erro (${ids.length})</summary><ul class="small" style="margin:8px 0 0;padding-left:18px;max-height:40vh;overflow:auto">${ids.map(id=>{const x=byId[id];return`<li>${x?esc(x[0].t)+' · '+esc(x[1].name)+' ('+Math.round((x[1].size||0)/1e6)+' MB'+(x[1].arc?', cbr/cbz':'')+')':esc(id)}: <i>${esc(U.covErr[id])}</i></li>`}).join('')}</ul></details></section>`};
 function obrasCfg(ws){if(!ws.length)return`<section class="card"><h2 class="cap">Capas e obras</h2><p class="small">Conecte o Drive e escolha a pasta para listar suas obras aqui.</p></section>`;
 U.og={};let gi=0;const reg=ids=>{const k='g'+(gi++);U.og[k]=ids;return k};const KL={manga:'Mangá',hq:'HQ',livro:'Livro'};
 const com=(ids,f)=>{const vs=new Set(ids.map(id=>(S.ovr[id]||{})[f]||''));return vs.size===1?[...vs][0]:'__mix'};
@@ -1098,7 +1101,7 @@ const sec=(k,title,allL)=>{const list=ws.filter(w=>(w.k0||w.k)===k);if(!list.len
 ${es.length>1?`<details data-det="${k}"${(U.odet||{})[k]?' open':''} style="margin-top:12px"><summary class="small" style="cursor:pointer;font-weight:600">Ajustar ${k==='hq'?'por coleção':'obra por obra'} (${es.length})</summary><div class="scroll" style="margin-top:8px"><table class="stack"><tbody>${rows}</tbody></table></div></details>`:''}</section>`};
 return`<section class="card"><h2 class="cap">Capas e obras</h2><p class="small">Ajuste cada tipo de uma vez. Se precisar, abra o detalhe para mudar só uma coleção ou uma obra. “Misto” quer dizer que as obras do grupo estão com escolhas diferentes.${U.noRange?' <b>Seu navegador não deixou ler só o começo dos arquivos; as capas do arquivo aparecem conforme você abre ou baixa cada volume.</b>':''}</p>
 ${covStatus()}<div class="acts" style="margin-top:10px"><button data-act="gencov">Gerar capas dos arquivos agora</button>${Object.keys(U.covFail).length?`<button data-act="covretry">Tentar de novo as que falharam (${Object.keys(U.covFail).length})</button>`:''}<button data-act="metaall">Buscar dados nos sites de novo</button></div></section>
-${sec('manga','Mangás','Todos os mangás')}${sec('hq','HQs','Todas as HQs')}${sec('livro','Livros','Todos os livros')}`}
+${covErrList()}${sec('manga','Mangás','Todos os mangás')}${sec('hq','HQs','Todas as HQs')}${sec('livro','Livros','Todos os livros')}`}
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.det){U.odet=U.odet||{};U.odet[d.dataset.det]=d.open}},true);
 /* Redefinir leituras escolhendo quais */
 function resetModal(){const m=$('modal');const items=Object.keys(S.prog).map(W).filter(Boolean).sort((a,b)=>natCmp(a.t,b.t));
