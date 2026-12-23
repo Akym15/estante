@@ -1,4 +1,4 @@
-const APPV='2026-12-23b';
+const APPV='2026-12-23c';
 const pdfReady=()=>Promise.race([window.__pdfReady||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
 const PDFX={wasmUrl:new URL('./',location.href).href,isEvalSupported:false};
 
@@ -29,7 +29,7 @@ notes:{op:'Releitura desde o começo. O ritmo dos primeiros volumes continua ót
 tbr:[{t:'Frieren',a:'Kanehito Yamada',k:'manga',p:'Alta',d:'2026-12-01'},{t:'O Problema dos Três Corpos',a:'Cixin Liu',k:'livro',p:'Média',d:'2026-11-02'},{t:'Maus',a:'Art Spiegelman',k:'hq',p:'Alta',d:'2026-10-15'},{t:'Vagabond',a:'Takehiko Inoue',k:'manga',p:'Baixa',d:'2026-09-28'}],
 log,dl:{'op-4':1,'op-5':1,'op-6':1,'wm-7':1},goal:60}};
 let S;try{S=JSON.parse(localStorage.getItem('estante-v1'))}catch(e){}
-if(!S||!S.prog)S=mk();S.extra=S.extra||[];S.covers=S.covers||{};WORKS=[...BASE,...S.extra];
+if(!S||!S.prog)S=mk();if(!S.tbrV&&S.lib&&S.lib.length){const DT=['Frieren','O Problema dos Três Corpos','Maus','Vagabond'];S.tbr=(S.tbr||[]).filter(x=>!(DT.includes(x.t)&&/^2026-(09|1[0-2])-(01|02|15|28)$/.test(x.d||'')));S.tbrV=1;setTimeout(()=>{try{save()}catch(e){}},2600)}S.extra=S.extra||[];S.covers=S.covers||{};WORKS=[...BASE,...S.extra];
 if(!S.v2){const A=(t,pp,d,k,r)=>S.log.push({t,pp,d,k,r});
 for(let v=1;v<=8;v++)A('Naruto Vol. '+v,190,'2024-'+String(v).padStart(2,'0')+'-14','manga',v%3?4:5);
 [1,2,3].forEach((v,i)=>A('Saga Vol. '+v,160,'2024-0'+(5+i*2)+'-20','hq',5));A('Projeto Hail Mary',496,'2024-07-28','livro',5);
@@ -91,8 +91,7 @@ $('main').innerHTML=`
 <section class="card"><div class="hd" style="margin-bottom:10px"><h2 class="cap">Explorar por tipo</h2><span class="small">${WORKS.length} obras</span></div>
 <div class="tcards">${[['manga','Mangás','séries'],['hq','HQs','coleções'],['livro','Livros','livros']].map(([k,l,u])=>{const ws=WORKS.filter(w=>w.k===k);const es=entriesOf(ws);const im=es.map(e=>{const w=e.coll?collCov(e):e;return(S.bxImg||{})[e.coll?e.id:'w:'+w.id]||w.banner||volCover(w,w.vols?w.vols[0].v:undefined)}).filter(Boolean).slice(0,3);
 return`<button class="tcard" data-act="golib" data-v="${k}" aria-label="Abrir ${l}"><span class="tc-art">${im.map(u=>`<i style="background-image:url('${bxUrl(u)}')"></i>`).join('')}</span><span class="tc-txt"><b>${l}</b><small>${es.length} ${u}${k!=='livro'?' · '+ws.reduce((a,w)=>a+(w.n||0),0)+(k==='hq'?' edições':' volumes'):''}</small></span></button>`}).join('')}</div></section>
-<section class="card"><div class="hd" style="margin-bottom:6px;gap:8px;flex-wrap:wrap"><h2 class="cap">Explorar por gênero</h2><div class="seg">${kinds.map(([k,l])=>`<button data-act="kind" data-v="${k}" class="${U.kind===k?'on':''}">${l}</button>`).join('')}</div></div>
-<div class="gtab">${gens.map(([g,n])=>`<button data-act="gen" data-v="${esc(g)}" class="${U.gen===g?'on':''}">${esc(g)} <span class="small">${n}</span></button>`).join('')}</div><div class="g4" style="grid-template-columns:repeat(auto-fill,minmax(118px,1fr))">${byG.map(gcardE).join('')||'<p class="small">Nenhuma obra.</p>'}</div></section>
+
 </div>
 <div class="r3" style="grid-template-columns:minmax(0,1fr)">
 <section class="card"><div class="hd" style="margin-bottom:6px"><h2 class="cap">Para ler</h2><span class="small">${S.tbr.length} na fila</span></div>
@@ -222,6 +221,7 @@ w.vm=ok;return true}catch(e){return false}}
 async function mdCovers(w){try{const q=serQ(w);const au=w.a&&!/desconhecid/i.test(w.a)?w.a:'';const sur=au?normT(au).split(' ').filter(x=>x.length>2):[];const j=await(await fetch('https://openlibrary.org/search.json?fields=title,cover_i,language,author_name&limit=1000&title='+encodeURIComponent(q)+(sur.length?'&author='+encodeURIComponent(sur[sur.length-1]):''))).json();const nq=cmp(q);const map={};
 (j.docs||[]).forEach(d=>{if(!d.cover_i||!d.title)return;const t=normT(d.title);if(!cmp(d.title).startsWith(nq))return;if(/deluxe|omnibus|box ?set|colecao|collection|edicao definitiva|definitive|3 ?(em|in) ?1|2 ?(em|in) ?1|artbook|art book|guide|novel|light novel|databook|official|maximum|vizbig/.test(t))return;const x=/(?:^| )(?:vol|volume|v|tomo|no)\.? ?(\d{1,3})\b/.exec(t.slice(normT(q).length))||/^ ?(\d{1,3})\b/.exec(t.slice(normT(q).length));if(!x)return;const k=String(+x[1]);const pt=(d.language||[]).includes('por');if(!map[k]||pt&&!map[k].pt)map[k]={u:`https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg`,pt}});
 w.vcov=Object.fromEntries(Object.entries(map).map(([k,x])=>[k,x.u]));return Object.keys(w.vcov).length>0}catch(e){return false}}
+const vcChk=w=>{if(!w.vcov||U.vcOk[w.id])return;U.vcOk[w.id]=1;Object.entries(w.vcov).forEach(([k,u])=>{const im=new Image();const bad=()=>{if(w.vcov&&w.vcov[k]===u){delete w.vcov[k];save();if(U.series===w.id)render()}};im.onload=()=>{if(im.naturalWidth<60||im.naturalWidth>im.naturalHeight*1.05)bad()};im.onerror=bad;im.src=u+(u.includes('openlibrary')&&!u.includes('?')?'?default=false':'')})};U.vcOk={};
 const mdCov=(w,v)=>{if(!w.vcov||v==null)return null;const vol=w.cap?(w.vm&&(w.vm[String(v)]??w.vm[String(Math.floor(v))])):v;if(vol==null)return null;return w.vcov[String(parseFloat(vol))]||null};
 let bnRun=false;async function bannerAll(){if(bnRun||!navigator.onLine)return;bnRun=true;let ch=0;for(const w of (S.lib||[])){if(w.k!=='manga'||w.banner||w.bnT===2)continue;w.bnT=2;try{let b=null;try{const r=await aniList(w.t);b=r&&r.banner}catch(e){}
 if(!b){const kj=await(await fetch('https://kitsu.app/api/edge/manga?page[limit]=5&filter[text]='+encodeURIComponent(serQ(w)))).json();const nq=cmp(serQ(w));const L=(kj.data||[]).filter(x=>x.attributes&&x.attributes.coverImage);const m=L.find(x=>cmp(x.attributes.canonicalTitle)===nq)||L[0];if(m){const ci=m.attributes.coverImage;b=ci.small||ci.large||ci.original}}
@@ -250,7 +250,7 @@ $('main').innerHTML=`${backBtn()}
 <p class="small" style="margin:6px 0 0">${rep.miss?`<b style="color:var(--wine)">Faltam ${rep.miss} capítulo${rep.miss>1?'s':''}</b> entre 1 e ${rep.top}: ${esc(rep.txt.length>400?rep.txt.slice(0,400)+'…':rep.txt)}`:`<b style="color:#4F7A3A">Completo:</b> todos os capítulos de 1 a ${rep.top}.`}${rep.dup?` · ${rep.dup} capítulo${rep.dup>1?'s':''} repetido${rep.dup>1?'s':''}.`:''}${rep.pub>rep.maxHave?` · Já foram publicados capítulos até o ${rep.pub}; do ${rep.maxHave+1} em diante ainda não está no Drive.`:''}</p>
 <p class="small" style="margin:6px 0 0">${w.vm?'Volumes organizados com os dados do Kitsu'+(w.vmEst?` (a partir do Vol. ${w.vmEst} a divisão é estimada, porque o Kitsu ainda não tem esses volumes)`:'')+'. Capas por volume: Open Library.':'Ainda sem a divisão oficial por volume; mostrando em blocos de 10 capítulos.'}</p></div>
 <div class="lib">${rows.map(r=>`<div class="vrow">${r.map(g=>{const d=done(g);const cur=p&&g.chs.includes(p.v);return`<div><div data-act="svol" data-v="${esc(g.key)}" style="cursor:pointer" role="button" tabindex="0" aria-label="Abrir ${esc(g.label)}">${cover(w,{v:g.chs[0],rb:cur,read:d===g.chs.length})}</div><div class="mini"><i style="width:${Math.round(d/g.chs.length*100)}%"></i></div><div class="vcap"><span>${esc(g.label)}</span><span>${g.chs.length} cap${g.chs.length>1?'s':''}</span></div></div>`}).join('')}</div><div class="plank" style="margin-bottom:10px"></div>`).join('')}</div>`}
-function series(){const w=W(U.series);const p=S.prog[w.id];
+function series(){const w=W(U.series);const p=S.prog[w.id];vcChk(w);
 let gsel=null;if(w.k==='manga'&&w.vols&&!w.vcov&&!U.vcTry[w.id]&&navigator.onLine){U.vcTry[w.id]=1;mdCovers(w).then(ok=>{if(ok){save();render()}})}if(w.cap&&w.vols){if(!w.vm&&!U.vmTry[w.id]){U.vmTry[w.id]=1;mdVolumes(w).then(ok=>{if(ok){save();if(U.series===w.id)render()}})}if(U.svol==null)return seriesVolumes(w,p);gsel=volGroups(w).find(g=>g.key===U.svol);if(!gsel){U.svol=null;return seriesVolumes(w,p)}}
 if(w.k==='livro'){const pg=p?p.pg:0;$('main').innerHTML=`${backBtn()}
 <div class="hero"><div>${cover(w,{rb:!!p})}</div><div><span class="chip w">Livro · ${w.vols?'PDF no Drive':'Kindle'}</span><h1 style="margin-top:8px">${esc(w.t)}</h1><p>${esc(w.a)} · ${esc(w.g)} · ${nf(w.pp)} páginas</p>${stars(w.id,S.rate[w.id])}
@@ -264,7 +264,7 @@ const dlb=v=>{const k=vkey(w,v);if(!k)return'';const st=U.loading[k]!=null?'load
 $('main').innerHTML=`${gsel?`<button data-act="svol" data-v="" style="margin-bottom:16px">← Volumes</button>`:`${backBtn()}`}
 <div class="hero"><div class="set">${cover(w,{rb:!!p,v:gsel?gsel.chs[0]:undefined})}</div><div><span class="chip">${KN[w.k]} · ${esc(w.g)}</span><h1 style="margin-top:8px">${esc(w.t)}${gsel?' · '+esc(gsel.label):''}</h1><p>${esc(w.a||'Autor desconhecido')} · ${gsel?gsel.chs.length+' capítulos':w.n+' '+(w.k==='hq'?'edições':'volumes')}${!gsel&&w.meta&&w.meta.volumes&&w.meta.volumes!==w.n?' de '+w.meta.volumes+' publicados':''} · ${read} lidos · leitura ${w.k==='manga'?'direita → esquerda':'esquerda → direita'}</p>${stars(w.id,S.rate[w.id])}
 <div class="acts"><button class="pri" data-act="read" data-id="${w.id}" data-v="${cur}">${p?'Continuar '+unit(w)+' '+cur:'Começar'}</button>${w.vols?`<button data-act="dl10" data-id="${w.id}">Baixar próximos 10</button>`:''}<button data-act="cvr" data-id="${w.id}">Trocar capa</button>${w.vols?`<button data-act="bximg" data-v="w:${w.id}">Imagem do box</button>`:''}${w.vols?`<button data-act="metaone" data-id="${w.id}">Atualizar dados</button>`:''}${resetBtn(w)}</div>${capSeg(w)}${w.meta&&w.meta.fonte&&w.meta.fonte!=='nenhuma'?`<p class="small" style="margin-top:8px">Dados: ${esc(w.meta.fonte)}${w.meta.capitulos?' · '+w.meta.capitulos+' capítulos':''}</p>`:''}</div></div>
-<div class="lib">${rows.map(r=>`<div class="vrow">${r.map(v=>`<div><div data-act="read" data-id="${w.id}" data-v="${v}" style="cursor:pointer" role="button" tabindex="0" aria-label="Abrir ${unit(w)} ${v}">${cover(w,{v,read:v<=read,rb:v===cur&&!!p})}</div>${v===cur&&p?`<div class="mini"><i style="width:${p.p}%"></i></div>`:''}<div class="vcap"><span>${v<=read?'lido':v===cur&&p?Math.round(p.p)+'%':(U.loading[vkey(w,v)]!=null?U.loading[vkey(w,v)]+'%':unit(w)+' '+v)}</span>${dlb(v)}</div></div>`).join('')}</div><div class="plank" style="margin-bottom:10px"></div>`).join('')}
+<div class="lib">${rows.map(r=>`<div class="vrow">${r.map(v=>`<div><div data-act="read" data-id="${w.id}" data-v="${v}" style="cursor:pointer" role="button" tabindex="0" aria-label="Abrir ${unit(w)} ${v}">${cover(w,{v,read:v<=read,rb:v===cur&&!!p})}</div>${v===cur&&p?`<div class="mini"><i style="width:${p.p}%"></i></div>`:''}<div class="vcap">${mdCov(w,v)&&capPref(w)!=='arquivo'?`<button class="dlb" data-act="vswap" data-id="${w.id}" data-v="${v}" title="Trocar a capa deste volume (internet ↔ arquivo)" aria-label="Trocar a capa do ${unit(w)} ${v}">⇄</button>`:''}<span>${v<=read?'lido':v===cur&&p?Math.round(p.p)+'%':(U.loading[vkey(w,v)]!=null?U.loading[vkey(w,v)]+'%':unit(w)+' '+v)}</span>${dlb(v)}</div></div>`).join('')}</div><div class="plank" style="margin-bottom:10px"></div>`).join('')}
 ${shown<all.length?`<button data-act="more" style="margin-top:10px">Mostrar todos os ${all.length}</button>`:''}</div>`}
 
 function recapAll(yrs){const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];const ys=yrs.slice().sort();
@@ -392,8 +392,86 @@ function go(n,anim){const o=U.rd;if(!o)return;const pg0=o.pg;record(n);if(o.doc)
 
 
 
+/* Guia de leitura das HQs: ordem sugerida, estrelas e o que você já tem */
+const GUIAS=[
+{id:'dc',col:'DC Absoluto',cor:'#3b1d4a',sub:'Um universo novo da DC, lançado em 2024: Batman, Superman e Mulher-Maravilha recriados do zero, sem precisar saber nada antes.',
+comece:['Não precisa de nenhuma leitura anterior: cada série começa do zero no #1.','Se quiser o contexto, leia antes o DC All In Especial #1 (é opcional).','Comece pelo trio Batman, Mulher-Maravilha e Superman, alternando um número de cada, na ordem em que saíram.','Depois vem a segunda leva de 2025 (Flash, Caçador de Marte e Lanterna Verde). Mal Absoluto abre o segundo ano.'],
+eras:[{n:'Prólogo (2024)',d:'Opcional. Mostra de onde vem o Universo Absoluto.',it:[
+ {t:'DC All In Especial #1',y:'2024',st:2,m:/all in/i,d:'Edição especial que liga o universo DC normal ao Absoluto. Ajuda, mas não é obrigatória.'}]},
+{n:'Primeira leva (2024)',d:'As três séries que abriram a linha. Dá para ler em paralelo.',it:[
+ {t:'Batman Absoluto',y:'2024–',st:3,m:/batman absoluto/i,d:'Scott Snyder e Nick Dragotta. Um Bruce Wayne sem fortuna, enorme e brutal. É o carro-chefe da linha.'},
+ {t:'Mulher-Maravilha Absoluta',y:'2024–',st:3,m:/mulher.maravilha/i,d:'Kelly Thompson e Hayden Sherman. Diana criada no inferno por Circe. Muito elogiada.'},
+ {t:'Superman Absoluto',y:'2024–',st:2,m:/superman absoluto/i,d:'Jason Aaron e Rafa Sandoval. Um Kal-El que chega à Terra já adulto e sem os Kent.'}]},
+{n:'Segunda leva (2025)',d:'Novos heróis entram no universo. Leia depois do primeiro arco do trio.',it:[
+ {t:'Flash Absoluto',y:'2025–',st:2,m:/flash absoluto/i,d:'Jeff Lemire e Nick Robles. Wally West jovem, numa história mais de terror e ficção científica.'},
+ {t:'Caçador de Marte Absoluto',y:'2025',st:3,m:/ca[çc]ador de marte/i,d:'Deniz Camp e Javier Rodríguez. Minissérie fechada, a mais experimental e uma das mais premiadas da linha.'},
+ {t:'Lanterna Verde Absoluta',y:'2025–',st:2,m:/lanterna verde/i,d:'Al Ewing e Jahnoy Lindsay. Começa como mistério numa cidade pequena.'},
+ {t:'DC Tudo ou Nada Especial #1',y:'2025',st:1,m:/tudo ou nada/i,d:'Edição do Free Comic Book Day com prévias das séries. Pode pular.'}]},
+{n:'Segundo ano (2025–2026)',d:'Aqui o universo começa a se cruzar.',it:[
+ {t:'Mal Absoluto #1',y:'2025',st:2,m:/mal absoluto/i,d:'Especial que abre o segundo ano e apresenta os vilões do universo.'},
+ {t:'Arqueiro Verde Absoluto',y:'2026',st:0,m:/arqueiro verde/i,d:'Série nova. Ainda é cedo para dizer se é essencial.'},
+ {t:'Mulher-Gato Absoluta',y:'2026',st:0,m:/mulher.gato/i,d:'Série nova, liga-se ao Batman Absoluto.'},
+ {t:'Cassandra Cain Absoluta',y:'2026',st:0,m:/cassandra cain/i,d:'Série nova da família Batman.'}]}]},
+{id:'xmen',col:'X-Men',cor:'#1d3557',sub:'Mais de 50 anos de mutantes. O segredo é não tentar ler tudo: siga as grandes sagas e pule para a era que mais te interessa.',
+comece:['Nunca leu X-Men? Comece por Dias de um Futuro Esquecido (são só 2 edições) e depois A Saga da Fênix Negra.','Prefere algo moderno? A Era Krakoa (2019–2024) é um ótimo recomeço: comece por Dinastia X e Potências de X.','Os títulos com três estrelas são os essenciais. O resto você lê se gostar daquela fase.'],
+eras:[{n:'Era clássica · Claremont (1975–1991)',d:'A base de tudo que veio depois.',it:[
+ {t:'A Saga da Fênix Negra',y:'1980',st:3,m:/f[êe]nix negra/i,d:'Jean Grey e a Força Fênix. A história mais famosa dos X-Men.'},
+ {t:'Dias de um Futuro Esquecido',y:'1981',st:3,m:/futuro esquecido/i,d:'Kitty Pryde volta de um futuro dominado por Sentinelas. Curta e perfeita para começar.'},
+ {t:'Deus Ama, o Homem Mata',y:'1982',st:3,m:/deus ama/i,d:'Graphic novel sobre preconceito, com Magneto ao lado dos X-Men. Base do filme X-Men 2.'},
+ {t:'A Saga da Ninhada',y:'1982–83',st:2,m:/ninhada/i,d:'Aventura espacial contra os Ninhada, com clima de Alien.'},
+ {t:'Massacre de Mutantes',y:'1986',st:3,m:/massacre (de|dos) mutantes/i,d:'Os Carrascos atacam os Morlocks. Uma das fases mais sombrias.'},
+ {t:'A Queda dos Mutantes',y:'1988',st:2,m:/queda dos mutantes/i,d:'Os X-Men são dados como mortos e o grupo muda de vez.'},
+ {t:'A Saga Inferno',y:'1988–89',st:2,m:/inferno \(1988|saga inferno/i,d:'Madelyne Pryor e Illyana no centro de uma invasão demoníaca em Nova York.'}]},
+{n:'Anos 90',d:'O auge de vendas, com a fase que inspirou o desenho animado.',it:[
+ {t:'X-Men (1991)',y:'1991',st:2,m:/^x-men \(1991\)/i,d:'Claremont e Jim Lee relançam a equipe azul e dourada. Base do desenho dos anos 90.'},
+ {t:'Era do Apocalipse',y:'1995',st:3,m:/era do apocalipse \(1995|^era do apocalipse$/i,d:'Uma realidade em que Xavier morreu e Apocalipse domina o mundo.'},
+ {t:'Operação Tolerância Zero',y:'1997',st:2,m:/toler[âa]ncia zero/i,d:'Bastion caça os mutantes com Sentinelas humanos.'}]},
+{n:'Anos 2000 e 2010',d:'Fases mais curtas e eventos que mudam a equipe.',it:[
+ {t:'Surpreendentes X-Men',y:'2004–',st:3,m:/surpreendentes|caixas fantasma/i,d:'A fase de Joss Whedon e John Cassaday (2004) é uma das melhores da equipe. As Caixas Fantasma vêm depois.'},
+ {t:'Canção Final da Fênix',y:'2005',st:2,m:/can[çc][ãa]o final/i,d:'A Fênix volta e Jean Grey reaparece. Curta.'},
+ {t:'Complexo de Messias',y:'2007',st:3,m:/complexo de messias/i,d:'Nasce o primeiro mutante desde a Dinastia M. Começa uma trilogia que vai até Segundo Advento.'},
+ {t:'Segundo Advento',y:'2010',st:2,m:/segundo advento/i,d:'Fecha a trilogia da Hope Summers.'},
+ {t:'Cisma',y:'2011',st:2,m:/^cisma|prel[úu]dio/i,d:'Ciclope e Wolverine rompem e os X-Men se dividem em dois grupos.'},
+ {t:'Novíssimos X-Men',y:'2012–',st:2,m:/nov[íi]ssimos/i,d:'Brian Bendis traz os X-Men originais adolescentes para o presente.'},
+ {t:'Morte do X',y:'2016',st:1,m:/morte do x/i,d:'Prelúdio da guerra entre Inumanos e X-Men.'},
+ {t:'X-Men Azuis',y:'2017',st:1,m:/x-men azuis/i,d:'Continuação da equipe jovem, agora liderada por Jean Grey.'},
+ {t:'Ressurreição da Fênix',y:'2017–18',st:2,m:/ressur?rei[çc][ãa]o da f[êe]nix/i,d:'A volta definitiva de Jean Grey adulta.'}]},
+{n:'Era Krakoa (2019–2024)',d:'O grande recomeço moderno. Os mutantes criam uma nação na ilha de Krakoa.',it:[
+ {t:'Dinastia X / Potências de X',y:'2019',st:3,m:/dinastia x|pot[êe]ncias de x/i,d:'Jonathan Hickman reinventa os X-Men. Leia as duas intercaladas. É o ponto de partida desta era.'},
+ {t:'X-Corp',y:'2021',st:1,m:/x-corp/i,d:'Os mutantes como empresa. Para fãs.'},
+ {t:'Gala do Fogo Infernal',y:'2021',st:2,m:/hellfire|fogo infernal/i,d:'A festa anual de Krakoa, onde a nova equipe dos X-Men é escolhida.'},
+ {t:'Inferno (2021)',y:'2021',st:3,m:/^inferno \(2021\)/i,d:'O fim da fase de Hickman, com Moira MacTaggert no centro.'},
+ {t:'Legião do X',y:'2022',st:2,m:/legi[ãa]o do x/i,d:'Nightcrawler cria a religião e a justiça de Krakoa.'},
+ {t:'Cavaleiros do X',y:'2022',st:1,m:/cavaleiros do x/i,d:'Betsy Braddock em Outromundo. Para fãs.'},
+ {t:'Imortais X-Men',y:'2022–',st:3,m:/imortais x-men/i,d:'Kieron Gillen e o conselho que governa Krakoa. Uma das melhores da era.'},
+ {t:'Pecados de Sinistro',y:'2023',st:2,m:/pecados de sinistro|dom[íi]nio|imorais|noturnos|tempestade e a irmandade/i,d:'Evento de Gillen: um universo onde Sinistro venceu. Leia logo depois de Imortais X-Men.'},
+ {t:'Dias do Demônio',y:'2021',st:1,m:/dias do dem[ôo]nio/i,d:'Peach Momoko reimagina os X-Men no Japão antigo. Lindo de ver, à parte da cronologia.'}]}]}];
+function guia(){const owned=g=>WORKS.filter(w=>w.k==='hq'&&w.src==='drive'&&topOf(w)===g.col);
+const tabs=GUIAS.map(g=>({g,ws:owned(g)}));if(!U.guia||!GUIAS.some(g=>g.id===U.guia))U.guia=(tabs.find(t=>t.ws.length)||tabs[0]).g.id;const T=tabs.find(t=>t.g.id===U.guia),G=T.g,ws=T.ws;const f=U.gf||'todas';
+const used=new Set();let num=0;const starS=n=>n?`<span class="gst" aria-label="${n} de 3 estrelas">${'★'.repeat(n)}<i>${'★'.repeat(3-n)}</i></span>`:'<span class="gst new">nova</span>';
+const stt=w=>{const p=S.prog[w.id];if(!p)return'';return p.read>=w.n?' · lido':` · ${pct(w)}%`};
+const itemsAll=G.eras.flatMap(e=>e.it);const mOf=it=>ws.filter(w=>it.m.test(w.t)||(w.col&&w.col!==G.col&&it.m.test(w.col)));
+const nOwn=itemsAll.filter(it=>mOf(it).length).length,nEss=itemsAll.filter(it=>it.st===3).length;
+const eraH=G.eras.map(e=>{const its=e.it.map(it=>{num++;const m=mOf(it);m.forEach(w=>used.add(w.id));const show=f==='todas'||(f==='ess'&&it.st===3)||(f==='tenho'&&m.length);if(!show)return'';
+ const done=m.length&&m.every(w=>{const p=S.prog[w.id];return p&&p.read>=w.n});
+ return`<li class="gi${m.length?' own':''}${done?' done':''}"><span class="gn">${done?'✓':num}</span><div class="gb"><div class="gh"><b>${esc(it.t)}</b><span class="small">${esc(it.y)}</span>${starS(it.st)}</div><p>${esc(it.d)}</p>
+ ${m.length?`<div class="gw">${m.slice(0,6).map(w=>`<button data-act="open" data-id="${w.id}"><span class="gcv" style="${(()=>{const u=w.vols?volCover(w,w.vols[0].v):null;return u?`background-image:url('${bxUrl(u)}')`:'background:'+serColor(w)})()}"></span>${esc(w.t)}<small>${w.n} ${w.n===1?'edição':'edições'}${stt(w)}</small></button>`).join('')}${m.length>6?`<span class="small">+${m.length-6}</span>`:''}</div>`:'<span class="gno">Não está na sua pasta</span>'}</div></li>`}).join('');
+ return its?`<section class="gera"><h3>${esc(e.n)}</h3><p class="small">${esc(e.d)}</p><ol>${its}</ol></section>`:''}).join('');
+const extra=ws.filter(w=>!used.has(w.id));
+const art=ws.map(w=>w.vols?volCover(w,w.vols[0].v):null).filter(Boolean).slice(0,5);
+$('main').innerHTML=`<div class="hd" style="margin-bottom:14px"><h1 style="font-size:clamp(34px,4.6vw,48px)">Guia de leitura</h1><span class="small">por onde começar e o que vale a pena ler</span></div>
+<div class="seg" style="margin-bottom:14px">${tabs.map(t=>`<button data-act="gtab" data-v="${t.g.id}" class="${t.g.id===G.id?'on':''}">${esc(t.g.col)}</button>`).join('')}</div>
+<section class="ghero" style="--c:${G.cor}"><div class="ga">${art.map(u=>`<i style="background-image:url('${bxUrl(u)}')"></i>`).join('')}</div><div class="gt"><h2>${esc(G.col)}</h2><p>${esc(G.sub)}</p>
+<div class="gnums"><span><b>${itemsAll.length}</b>no guia</span><span><b>${nEss}</b>essenciais</span><span><b>${nOwn}</b>você tem</span><span><b>${ws.length}</b>títulos na pasta</span></div></div></section>
+<section class="card gstart"><h2 class="cap">Por onde começar</h2><ol>${G.comece.map(c=>`<li>${esc(c)}</li>`).join('')}</ol></section>
+<div class="gfil"><div class="seg">${[['todas','Ordem completa'],['ess','Só essenciais ★★★'],['tenho','Só o que eu tenho']].map(([k,l])=>`<button data-act="gf" data-v="${k}" class="${f===k?'on':''}">${l}</button>`).join('')}</div><span class="small">★★★ essencial · ★★ muito bom · ★ para fãs</span></div>
+${eraH||'<p class="small">Nada com esse filtro.</p>'}
+${extra.length?`<section class="card"><h2 class="cap">Também na sua pasta</h2><p class="small">Títulos que não entraram no guia. Leia quando quiser, depois da fase em que eles se passam.</p><div class="gw">${extra.map(w=>`<button data-act="open" data-id="${w.id}"><span class="gcv" style="${(()=>{const u=w.vols?volCover(w,w.vols[0].v):null;return u?`background-image:url('${bxUrl(u)}')`:'background:'+serColor(w)})()}"></span>${esc(w.t)}<small>${w.n} ${w.n===1?'edição':'edições'}${stt(w)}</small></button>`).join('')}</div></section>`:''}
+<p class="small" style="margin-top:10px">As estrelas são uma curadoria a partir de guias de leitura e da recepção das críticas. A ordem segue a publicação.</p>`;
+if(online())queueCovers(ws.map(w=>w.vols&&w.vols[0]).filter(Boolean),1)}
+
 function render(){const v=(location.hash.slice(1)||'dashboard');document.querySelectorAll('[data-nav]').forEach(a=>a.classList.toggle('on',a.dataset.nav===v));
-if(v==='biblioteca')lib();else if(v==='notas')notas();else if(v==='recap')recap();else if(v==='config')config();else dash();offl();if(U.rd)reader()}
+if(v==='biblioteca')lib();else if(v==='notas')notas();else if(v==='guia')guia();else if(v==='recap')recap();else if(v==='config')config();else dash();offl();if(U.rd)reader()}
 
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,id=t.dataset.id,v=t.dataset.v;
 if(a==='star'){S.rate[id]=+t.dataset.n;save();render()}
@@ -405,6 +483,9 @@ else if(a==='cback'){U.coll=null;render();scrollTo(0,0)}
 else if(a==='golib'){U.ltab=v;U.coll=null;U.series=null;if(location.hash!=='#biblioteca')location.hash='biblioteca';else render();scrollTo(0,0)}
 else if(a==='bximg'){U.cvid='__bx:'+v;$('cvf').click()}
 else if(a==='bximg0'){if(S.bxImg)delete S.bxImg[v];save();render()}
+else if(a==='covretry'){U.covFail={};U.covErr={};wantFileCovers();toast('Tentando gerar as capas de novo…');render()}
+else if(a==='vswap'){const o=S.ovr[id]=S.ovr[id]||{};const l=new Set(o.vpdf||[]);const n=+v;l.has(n)?l.delete(n):l.add(n);o.vpdf=[...l];save();const ww=W(id);if(ww&&ww.vols){const fv=ww.vols.find(x=>x.v===n);if(fv)queueCovers([fv],1)}render()}
+else if(a==='gtab'){U.guia=v;render();scrollTo(0,0)}else if(a==='gf'){U.gf=v;render()}
 else if(a==='resetm')resetModal();else if(a==='cleanm')cleanModal();
 else if(a==='lview'){U.lview=v;S.lview=v;save();render()}
 else if(a==='face'){U.face=v;S.face=v;S.faceV=2;save();render()}
@@ -459,7 +540,7 @@ let tok=null,tokExp=0;
 const gisReady=()=>new Promise((r,j)=>{let n=0;const t=()=>window.google&&google.accounts&&google.accounts.oauth2?r():(++n>75?j(new Error('gis')):setTimeout(t,200));t()});
 async function token(){if(tok&&Date.now()<tokExp-60000)return tok;if(!S.cfg.clientId){location.hash='config';throw new Error('Configure o Client ID primeiro.')}
 await gisReady();return new Promise((res,rej)=>{const tc=google.accounts.oauth2.initTokenClient({client_id:S.cfg.clientId,scope:SCOPES,
-callback:r=>{if(r.error){rej(new Error(r.error));return}const first=!tok;tok=r.access_token;tokExp=Date.now()+(+r.expires_in||3600)*1000;S.cfg.ok=1;saveLocal();res(tok);if(first)syncPull().then(()=>{applyTheme();render();wantFileCovers();if(S.cfg.rootId&&(Date.now()-(S.cfg.scanned||0)>20*60000||(S.lib||[]).some(w=>w.src==='drive'&&w.top==null)))scan()})},
+callback:r=>{if(r.error){rej(new Error(r.error));return}const first=!tok;tok=r.access_token;tokExp=Date.now()+(+r.expires_in||3600)*1000;S.cfg.ok=1;saveLocal();res(tok);if(first)syncPull().then(()=>{applyTheme();render();packPull().finally(wantFileCovers);if(S.cfg.rootId&&(Date.now()-(S.cfg.scanned||0)>20*60000||(S.lib||[]).some(w=>w.src==='drive'&&w.top==null)))scan()})},
 error_callback:e=>rej(new Error(e&&e.type==='popup_closed'?'Login cancelado.':'Não foi possível entrar no Google.'))});tc.requestAccessToken({prompt:S.cfg.ok?'':'consent'})})}
 const online=()=>tok&&Date.now()<tokExp-60000;
 async function gd(path,opt={},retry){const t=await token();const r=await fetch((path.startsWith('http')?'':'https://www.googleapis.com/drive/v3/')+path,{...opt,headers:{Authorization:'Bearer '+t,...(opt.headers||{})}});
@@ -824,14 +905,30 @@ if(!vol.zip&&vol.size>8e6&&online()){const has=await idb.get('pdf',vol.id).catch
 await pdfReady();if(!window.pdfjsLib)return;
 const buf=await idb.get('pdf',vol.id).catch(()=>null);let doc;if(buf)doc=await pdfjsLib.getDocument({...PDFX,data:new Uint8Array(buf.slice(0))}).promise;else{if(!online())throw new Error('offline');doc=vol.zip?await pdfjsLib.getDocument({...PDFX,data:new Uint8Array(await zipEntry(vol))}).promise:await rangeDoc(vol,false,false,true)}
 try{await Promise.race([coverFromDoc(vol.id,doc),new Promise((_,j)=>setTimeout(()=>j(new Error('demorou')),30000))])}finally{doc.destroy&&doc.destroy()}}
-const covQ=[];let covRun=false;
+/* Capas compartilhadas: a capa gerada num aparelho vai para o Drive (capas.json) e os outros só baixam */
+U.pack=null;let packId=null,packMod='',packDirty=0,packT=null;
+const smallCov=src=>new Promise(res=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=210;c.height=Math.round(im.height*210/im.width)||300;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.72))};im.onerror=()=>res(null);im.src=src});
+async function packAdd(id){const r=U.cov[id];if(!r||!U.pack||U.pack[id])return;const sm=await smallCov(r.img);if(!sm)return;U.pack[id]=[sm,r.color];packDirty++;clearTimeout(packT);packT=setTimeout(packPush,packDirty>40?5000:45000)}
+const libVolIds=()=>{const ids=new Set();(S.lib||[]).forEach(w=>(w.vols||[]).forEach(v=>ids.add(v.id)));return ids};
+async function packPull(){try{const fs=await listQ("name='capas.json' and trashed=false",'&spaces=appDataFolder');const pk=U.pack||{};
+if(fs.length){packId=fs[0].id;packMod=fs[0].modifiedTime||'';const j=await(await gd(`files/${packId}?alt=media`)).json();const c=j.c||{};let n=0;
+ for(const[id,v]of Object.entries(c)){pk[id]=v;if(!U.cov[id]){const rec={img:v[0],color:v[1]};U.cov[id]=rec;idb.put('cov',id,rec).catch(()=>{});n++}}if(n)render()}
+U.pack=pk;const ids=libVolIds();for(const id of Object.keys(U.cov))if(ids.has(id)&&!pk[id])await packAdd(id)}catch(e){console.warn('capas',e);U.pack=U.pack||{}}}
+async function packPush(){if(!packDirty||!online()||!U.pack)return;const ids=libVolIds();
+try{if(packId){const m=await(await gd(`files/${packId}?fields=modifiedTime`)).json();if(m.modifiedTime&&m.modifiedTime!==packMod){const j=await(await gd(`files/${packId}?alt=media`)).json();Object.entries(j.c||{}).forEach(([k,v])=>{if(!U.pack[k])U.pack[k]=v;if(!U.cov[k]){U.cov[k]={img:v[0],color:v[1]};idb.put('cov',k,U.cov[k]).catch(()=>{})}})}}
+ const c={};Object.entries(U.pack).forEach(([k,v])=>{if(ids.has(k))c[k]=v});const body=JSON.stringify({v:1,c});packDirty=0;
+ if(packId){const r=await gd(`https://www.googleapis.com/upload/drive/v3/files/${packId}?uploadType=media&fields=modifiedTime`,{method:'PATCH',headers:{'Content-Type':'application/json'},body});packMod=(await r.json()).modifiedTime||''}
+ else{const bd='estc'+Date.now();const mp=`--${bd}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify({name:'capas.json',parents:['appDataFolder']})}\r\n--${bd}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${bd}--`;
+  const r=await gd('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},body:mp});const j=await r.json();packId=j.id;packMod=j.modifiedTime||''}}catch(e){console.warn('capas push',e);packDirty++}}
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&packDirty)packPush()});
+const covQ=[];let covRun=false;U.covErr={};
 function queueCovers(vols,front){(front?vols.slice().reverse():vols).forEach(v=>{if(!U.cov[v.id]&&!covQ.includes(v)){front?covQ.unshift(v):covQ.push(v)}});runCovers()}
 async function runCovers(){if(covRun)return;covRun=true;let n=0;
-const wk=async()=>{while(covQ.length&&online()){while(U.rd)await sleep(1500);if(!tok||Date.now()>tokExp-60000)break;const v=covQ.shift();if(!v||(U.covFail[v.id]||0)>=2)continue;try{await genCover(v);n++;if(n%3===0)render()}catch(e){U.covFail[v.id]=(U.covFail[v.id]||0)+1}}};
+const wk=async()=>{while(covQ.length&&online()){while(U.rd)await sleep(1500);if(!tok||Date.now()>tokExp-60000)break;const v=covQ.shift();if(!v||(U.covFail[v.id]||0)>=2)continue;try{await genCover(v);n++;packAdd(v.id);if(n%3===0)render()}catch(e){U.covFail[v.id]=(U.covFail[v.id]||0)+1;U.covErr[v.id]=e&&e.message||'erro'}}};
 await Promise.all([wk(),wk(),wk(),wk(),wk()]);covRun=false;if(n)render()}
 function wantFileCovers(){if(!online())return;const ws=S.lib.filter(w=>w.vols&&!w.cap);const ok=w=>x=>capPref(w)==='arquivo'||!mdCov(w,x.v);queueCovers(ws.map(w=>w.vols[0]).filter((x,i)=>ok(ws[i])(x)));ws.forEach(w=>queueCovers(w.vols.filter(ok(w))));mdAll()}
 const capaSrc=w=>S.covers[w.id]?'personalizada':((S.ovr[w.id]||{}).capa||S.set.capaPadrao);
-const volCover=(w,v)=>{if(S.covers[w.id])return S.covers[w.id];const src=capaSrc(w);const fv=w.vols&&(w.vols.find(x=>x.v===v)||w.vols[0]);const f=fv&&U.cov[fv.id]&&U.cov[fv.id].img;const md=fv?mdCov(w,fv.v):null;const site=w.cover&&/^https:\/\//.test(w.cover)?w.cover:null;const ex=(S.ovr[w.id]||{}).capa||S.set.capaPadrao||'site';if(ex==='arquivo')return f||null;return md||f||site};
+const volCover=(w,v)=>{if(S.covers[w.id])return S.covers[w.id];const src=capaSrc(w);const fv=w.vols&&(w.vols.find(x=>x.v===v)||w.vols[0]);const f=fv&&U.cov[fv.id]&&U.cov[fv.id].img;const md=fv?mdCov(w,fv.v):null;const site=w.cover&&/^https:\/\//.test(w.cover)?w.cover:null;const ex=(S.ovr[w.id]||{}).capa||S.set.capaPadrao||'site';if(ex==='arquivo')return f||null;if(fv&&((S.ovr[w.id]||{}).vpdf||[]).includes(fv.v))return f||md||site;return md||f||site};
 const serColor=w=>{const f=w.vols&&w.vols[0]&&U.cov[w.vols[0].id];return capaSrc(w)!=='site'&&f?f.color:w.c};
 /* Estante em módulos agrupados */
 const grpOf=()=>{const g=U.group||'tipo';return g==='tipo'&&U.ltab!=='all'?'alfa':g};
@@ -874,6 +971,7 @@ if(t.dataset.ovrg){const[k,f]=t.dataset.ovrg.split('|');if(t.value==='__mix')ret
 if(t.dataset.ovr){const[id,f]=t.dataset.ovr.split('|');const o=S.ovr[id]=S.ovr[id]||{};if(t.value)o[f]=t.value;else delete o[f];rebuildWorks();save();if(f==='capa'&&t.value==='arquivo'){const w=W(id);if(w&&w.vols)queueCovers(w.vols.slice(0,1),1)}render()}});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.set&&t.type==='range'){const b=t.parentNode.querySelector('b');if(b)b.textContent=t.value+(/brilho|margem/.test(t.dataset.set)?'%':'')}});
 function ensureTok(){if(S.cfg.ok&&S.cfg.clientId&&!online()&&window.google&&google.accounts&&google.accounts.oauth2)token().catch(()=>{})}
+const covStatus=()=>{const all=[];(S.lib||[]).forEach(w=>(w.vols||[]).forEach(v=>all.push(v.id)));const ok=all.filter(id=>U.cov[id]).length;const f=Object.keys(U.covFail).length;return`<p class="small" style="margin-top:8px"><b>Capas dos arquivos: ${ok} de ${all.length} prontas</b>${covQ.length?` · ${covQ.length} na fila (continua enquanto o app está aberto e conectado)`:''}${f?` · ${f} com erro`:''}. Cada capa é feita uma vez só e fica salva no seu Drive para os outros aparelhos.</p>`};
 function obrasCfg(ws){if(!ws.length)return`<section class="card"><h2 class="cap">Capas e obras</h2><p class="small">Conecte o Drive e escolha a pasta para listar suas obras aqui.</p></section>`;
 U.og={};let gi=0;const reg=ids=>{const k='g'+(gi++);U.og[k]=ids;return k};const KL={manga:'Mangá',hq:'HQ',livro:'Livro'};
 const com=(ids,f)=>{const vs=new Set(ids.map(id=>(S.ovr[id]||{})[f]||''));return vs.size===1?[...vs][0]:'__mix'};
@@ -887,7 +985,7 @@ const sec=(k,title,allL)=>{const list=ws.filter(w=>(w.k0||w.k)===k);if(!list.len
 <div class="scroll"><table class="stack"><thead><tr><th></th><th>Tipo</th><th>Modo de leitura</th><th>Capa</th></tr></thead><tbody><tr><td data-l=""><b style="font-weight:600">${allL}</b><div class="small">muda todas de uma vez</div></td>${sels(list.map(w=>w.id),KL[k])}</tr></tbody></table></div>
 ${es.length>1?`<details data-det="${k}"${(U.odet||{})[k]?' open':''} style="margin-top:12px"><summary class="small" style="cursor:pointer;font-weight:600">Ajustar ${k==='hq'?'por coleção':'obra por obra'} (${es.length})</summary><div class="scroll" style="margin-top:8px"><table class="stack"><tbody>${rows}</tbody></table></div></details>`:''}</section>`};
 return`<section class="card"><h2 class="cap">Capas e obras</h2><p class="small">Ajuste cada tipo de uma vez. Se precisar, abra o detalhe para mudar só uma coleção ou uma obra. “Misto” quer dizer que as obras do grupo estão com escolhas diferentes.${U.noRange?' <b>Seu navegador não deixou ler só o começo dos arquivos; as capas do arquivo aparecem conforme você abre ou baixa cada volume.</b>':''}</p>
-<div class="acts" style="margin-top:10px"><button data-act="gencov">Gerar capas dos arquivos agora</button><button data-act="metaall">Buscar dados nos sites de novo</button></div></section>
+${covStatus()}<div class="acts" style="margin-top:10px"><button data-act="gencov">Gerar capas dos arquivos agora</button>${Object.keys(U.covFail).length?`<button data-act="covretry">Tentar de novo as que falharam (${Object.keys(U.covFail).length})</button>`:''}<button data-act="metaall">Buscar dados nos sites de novo</button></div></section>
 ${sec('manga','Mangás','Todos os mangás')}${sec('hq','HQs','Todas as HQs')}${sec('livro','Livros','Todos os livros')}`}
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.det){U.odet=U.odet||{};U.odet[d.dataset.det]=d.open}},true);
 /* Redefinir leituras escolhendo quais */
