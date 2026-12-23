@@ -1,4 +1,4 @@
-const APPV='2026-12-23d';
+const APPV='2026-12-23e';
 const pdfReady=()=>Promise.race([window.__pdfReady||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
 const PDFX={wasmUrl:new URL('./',location.href).href,isEvalSupported:false};
 
@@ -394,8 +394,8 @@ function go(n,anim){const o=U.rd;if(!o)return;const pg0=o.pg;record(n);if(o.doc)
 
 /* Guia de leitura das HQs: ordem sugerida, estrelas e o que você já tem */
 const GUIAS=[
-{id:'dcc',col:'DC',nome:'DC Clássicos',excl:/^DC Absoluto$/,cor:'#14284a',sub:'As histórias que os fãs e a crítica mais recomendam da DC, de Batman a Lanterna Verde. As pastas no Drive já estão numeradas na ordem de leitura de cada personagem.',
-comece:['Nunca leu Batman? Comece por Batman: Ano Um e siga para O Longo Dia das Bruxas.','Watchmen, O Cavaleiro das Trevas e A Piada Mortal são histórias fechadas: dá para ler a qualquer momento.','Lanterna Verde: a fase de Geoff Johns vai de Renascimento (2004) até A Noite Mais Densa. Leia nessa ordem.','Flashpoint fecha a fase do Flash de Geoff Johns e leva aos Novos 52.'],
+{id:'dcc',col:'DC',nome:'DC',cor:'#14284a',sub:'As histórias que os fãs e a crítica mais recomendam da DC, de Batman a Lanterna Verde. As pastas no Drive já estão numeradas na ordem de leitura de cada personagem.',
+comece:['Nunca leu Batman? Comece por Batman: Ano Um e siga para O Longo Dia das Bruxas.','Watchmen, O Cavaleiro das Trevas e A Piada Mortal são histórias fechadas: dá para ler a qualquer momento.','Lanterna Verde: a fase de Geoff Johns vai de Renascimento (2004) até A Noite Mais Densa. Leia nessa ordem.','Flashpoint fecha a fase do Flash de Geoff Johns e leva aos Novos 52.','O Universo Absoluto (no fim do guia) é separado de tudo: dá para começar por ele a qualquer momento, sem ter lido nada antes.'],
 eras:[{n:'Batman: os anos de formação',d:'A origem e o primeiro ano do Morcego, e os vilões que surgem com ele.',it:[
  {t:'Batman: Ano Um',y:'1987',st:3,m:/^batman.{0,3}ano um/i,d:'Frank Miller e David Mazzucchelli. A origem definitiva de Batman e de Gordon. Comece por aqui.'},
  {t:'Batman: Ano Dois',y:'1987',st:1,m:/ano dois/i,d:'Continuação direta de Ano Um, com o Ceifador. Leia depois de Ano Um.'},
@@ -501,6 +501,7 @@ eras:[{n:'Era clássica · Claremont (1975–1991)',d:'A base de tudo que veio d
  {t:'Imortais X-Men',y:'2022–',st:3,m:/imortais x-men/i,d:'Kieron Gillen e o conselho que governa Krakoa. Uma das melhores da era.'},
  {t:'Pecados de Sinistro',y:'2023',st:2,m:/pecados de sinistro|dom[íi]nio|imorais|noturnos|tempestade e a irmandade/i,d:'Evento de Gillen: um universo onde Sinistro venceu. Leia logo depois de Imortais X-Men.'},
  {t:'Dias do Demônio',y:'2021',st:1,m:/dias do dem[ôo]nio/i,d:'Peach Momoko reimagina os X-Men no Japão antigo. Lindo de ver, à parte da cronologia.'}]}]}];
+(()=>{const a=GUIAS.find(g=>g.id==='dc'),d=GUIAS.find(g=>g.id==='dcc');if(a&&d){a.eras.forEach(e=>d.eras.push({...e,n:'Universo Absoluto · '+e.n}));GUIAS.splice(GUIAS.indexOf(a),1)}})();
 function guia(){const owned=g=>WORKS.filter(w=>w.k==='hq'&&w.src==='drive'&&(topOf(w)===g.col||w.col===g.col||(w.anc||[]).includes(g.col))&&!(g.excl&&(g.excl.test(w.col||'')||(w.anc||[]).some(a=>g.excl.test(a)))));
 const tabs=GUIAS.map(g=>({g,ws:owned(g)}));if(!U.guia||!GUIAS.some(g=>g.id===U.guia))U.guia=(tabs.find(t=>t.ws.length)||tabs[0]).g.id;const T=tabs.find(t=>t.g.id===U.guia),G=T.g,ws=T.ws;const f=U.gf||'todas';
 const used=new Set();let num=0;const starS=n=>n?`<span class="gst" aria-label="${n} de 3 estrelas">${'★'.repeat(n)}<i>${'★'.repeat(3-n)}</i></span>`:'<span class="gst new">nova</span>';
