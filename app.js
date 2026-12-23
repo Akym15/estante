@@ -1,4 +1,4 @@
-const APPV='2026-12-23c';
+const APPV='2026-12-23d';
 const pdfReady=()=>Promise.race([window.__pdfReady||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
 const PDFX={wasmUrl:new URL('./',location.href).href,isEvalSupported:false};
 
@@ -126,7 +126,7 @@ const deco=(k,i)=>{const [w,h,inner]=DECO[k];return`<div class="dec dec-${k}" ar
 /* Coleções de HQ: cada pasta dentro de HQs vira um box (DC Absoluto, X-Men...) */
 const topOf=w=>w.top||w.col||w.t;
 function entriesOf(list){const out=[],cs=new Map();list.forEach(w=>{if(w.k==='hq'&&w.src==='drive'){const k=topOf(w);if(!cs.has(k)){const c={coll:1,id:'col:'+k,t:k,k:'hq',a:'',ws:[]};cs.set(k,c);out.push(c)}cs.get(k).ws.push(w)}else out.push(w)});
-return out.map(e=>{if(!e.coll)return e;if(e.ws.length===1)return e.ws[0];e.ws.sort((a,b)=>natCmp(a.t,b.t));const gm={};e.ws.forEach(w=>{gm[w.g]=(gm[w.g]||0)+1});e.g=Object.entries(gm).sort((a,b)=>b[1]-a[1])[0][0];e.n=e.ws.reduce((a,w)=>a+(w.n||0),0);return e})}
+return out.map(e=>{if(!e.coll)return e;if(e.ws.length===1)return e.ws[0];e.ws.sort((a,b)=>natCmp(a.ord||a.t,b.ord||b.t));const gm={};e.ws.forEach(w=>{gm[w.g]=(gm[w.g]||0)+1});e.g=Object.entries(gm).sort((a,b)=>b[1]-a[1])[0][0];e.n=e.ws.reduce((a,w)=>a+(w.n||0),0);return e})}
 const collCov=c=>{const w=c.ws.find(x=>x.vols&&volCover(x,x.vols[0].v))||c.ws[0];return{...w,t:c.t,a:c.ws.length+' títulos'}};
 const bxUrl=u=>String(u).replace(/['\\)"]/g,'');
 function collBox(c,bw){const own=(S.bxImg||{})[c.id];let art='';
@@ -136,9 +136,9 @@ else{const pool=c.ws.map(w=>w.vols?volCover(w,w.vols[0].v):null).filter(Boolean)
 const isR=c.ws.some(w=>S.prog[w.id]&&reading().some(r=>r.id===w.id));const col=c.ws[0]?serColor(c.ws[0]):'#7D1023';
 return`<div class="bx${isR?' on':''}" data-act="coll" data-v="${esc(c.t)}" role="button" tabindex="0" aria-label="${esc(c.t)}, ${c.ws.length} títulos" title="${esc(c.t)}" style="--c:${col};width:${bw}px">
 <span class="bx-face">${art}<span class="bx-shade"></span><span class="bx-txt"><b>${esc(c.t)}</b><small>${c.ws.length} títulos · ${c.n} edições</small></span>${isR?'<em class="bx-tag">Lendo</em>':''}</span><span class="bx-side"></span></div>`}
-function collPage(){const name=U.coll;const ws=WORKS.filter(w=>w.k==='hq'&&w.src==='drive'&&topOf(w)===name).sort((a,b)=>natCmp(a.t,b.t));if(!ws.length){U.coll=null;return lib()}
+function collPage(){const name=U.coll;const ws=WORKS.filter(w=>w.k==='hq'&&w.src==='drive'&&topOf(w)===name).sort((a,b)=>natCmp(a.ord||a.t,b.ord||b.t));if(!ws.length){U.coll=null;return lib()}
 if(online())queueCovers(ws.map(w=>w.vols&&w.vols[0]).filter(Boolean),1);
-const subs=new Map([[name,[]]]);ws.forEach(w=>{const k=w.col&&w.col!==name&&w.col!==w.t?w.col:name;if(!subs.has(k))subs.set(k,[]);subs.get(k).push(w)});if(!subs.get(name).length)subs.delete(name);
+const subs=new Map([[name,[]]]);[...new Set(ws.map(w=>w.col&&w.col!==name&&w.col!==w.t?w.col:name))].sort(natCmp).forEach(k=>{if(!subs.has(k))subs.set(k,[])});ws.forEach(w=>{const k=w.col&&w.col!==name&&w.col!==w.t?w.col:name;if(!subs.has(k))subs.set(k,[]);subs.get(k).push(w)});if(!subs.get(name).length)subs.delete(name);
 const mainW=($('main').clientWidth||900)-(innerWidth<600?40:110);const mw=mainW-(innerWidth<600?50:70);const id='col:'+name;const ed=ws.reduce((a,w)=>a+(w.n||0),0);
 $('main').innerHTML=`<button data-act="cback" style="margin-bottom:16px">← Biblioteca</button>
 <div class="hd" style="margin-bottom:10px"><h1 style="font-size:clamp(32px,4.4vw,46px)">${esc(name)}</h1><span class="small">HQs · ${ws.length} títulos · ${ed} edições</span></div>
@@ -394,6 +394,61 @@ function go(n,anim){const o=U.rd;if(!o)return;const pg0=o.pg;record(n);if(o.doc)
 
 /* Guia de leitura das HQs: ordem sugerida, estrelas e o que você já tem */
 const GUIAS=[
+{id:'dcc',col:'DC',nome:'DC Clássicos',excl:/^DC Absoluto$/,cor:'#14284a',sub:'As histórias que os fãs e a crítica mais recomendam da DC, de Batman a Lanterna Verde. As pastas no Drive já estão numeradas na ordem de leitura de cada personagem.',
+comece:['Nunca leu Batman? Comece por Batman: Ano Um e siga para O Longo Dia das Bruxas.','Watchmen, O Cavaleiro das Trevas e A Piada Mortal são histórias fechadas: dá para ler a qualquer momento.','Lanterna Verde: a fase de Geoff Johns vai de Renascimento (2004) até A Noite Mais Densa. Leia nessa ordem.','Flashpoint fecha a fase do Flash de Geoff Johns e leva aos Novos 52.'],
+eras:[{n:'Batman: os anos de formação',d:'A origem e o primeiro ano do Morcego, e os vilões que surgem com ele.',it:[
+ {t:'Batman: Ano Um',y:'1987',st:3,m:/^batman.{0,3}ano um/i,d:'Frank Miller e David Mazzucchelli. A origem definitiva de Batman e de Gordon. Comece por aqui.'},
+ {t:'Batman: Ano Dois',y:'1987',st:1,m:/ano dois/i,d:'Continuação direta de Ano Um, com o Ceifador. Leia depois de Ano Um.'},
+ {t:'Batman: O Homem que Ri',y:'2005',st:2,m:/homem que ri/i,d:'A primeira vez do Coringa, ligada ao final de Ano Um.'},
+ {t:'Batman: O Longo Dia das Bruxas',y:'1996',st:3,m:/longo dia das bruxas/i,d:'Jeph Loeb e Tim Sale. Um assassino ataca nos feriados e nasce o Duas-Caras. Um dos mais recomendados.'},
+ {t:'Batman: Vitória Sombria',y:'1999',st:2,m:/vit[óo]ria sombria/i,d:'Sequência de O Longo Dia das Bruxas, com a chegada de Robin.'},
+ {t:'Robin: Ano Um',y:'2000',st:2,m:/robin.{0,3}ano um/i,d:'O primeiro ano de Dick Grayson como Robin.'}]},
+{n:'Batman: as grandes sagas',d:'As histórias que mudaram o personagem.',it:[
+ {t:'Batman: A Piada Mortal',y:'1988',st:3,m:/piada mortal/i,d:'Alan Moore e Brian Bolland. Coringa e Batman em sua história mais famosa (e pesada).'},
+ {t:'Batman: Morte em Família',y:'1988',st:3,m:/morte em fam/i,d:'A morte de Jason Todd, o segundo Robin.'},
+ {t:'Batman: Um Lugar Solitário Para Morrer',y:'1989',st:2,m:/lugar solit/i,d:'Tim Drake descobre quem é Batman e vira o novo Robin.'},
+ {t:'Asilo Arkham',y:'1989',st:3,m:/asilo arkham/i,d:'Grant Morrison e Dave McKean. Batman dentro do Arkham, quase uma pintura.'},
+ {t:'A Queda do Morcego',y:'1993',st:3,m:/queda do morcego/i,d:'Bane quebra Batman. Saga longa, mas central.'},
+ {t:'Batman: Terra de Ninguém',y:'1999',st:2,m:/terra de ningu/i,d:'Gotham isolada depois de um terremoto. Longa, para quem quer mergulhar.'},
+ {t:'Batman: Silêncio',y:'2002',st:3,m:/sil[êe]ncio/i,d:'Jeph Loeb e Jim Lee. Um mistério que passa por toda a galeria de vilões.'},
+ {t:'Batman: Sob o Capuz',y:'2005',st:3,m:/sob o capuz/i,d:'O Capuz Vermelho aparece em Gotham. Leia depois de Morte em Família.'},
+ {t:'Batman por Grant Morrison',y:'2006–2010',st:3,m:/grant morrison|retorno de bruce/i,d:'Batman e Filho, Batman R.I.P. e O Retorno de Bruce Wayne. Siga os volumes 1, 2, Retorno e 3.'},
+ {t:'Batman: Espelho Sombrio',y:'2011',st:3,m:/espelho sombrio/i,d:'Scott Snyder com Dick Grayson como Batman. Terror policial excelente.'}]},
+{n:'Batman moderno e histórias à parte',d:'Fases recentes e versões alternativas.',it:[
+ {t:'Batman (Novos 52) – Scott Snyder',y:'2011–2016',st:3,m:/novos 52.{0,5}scott|snyder/i,d:'A Corte das Corujas e a Morte da Família. A melhor fase recente.'},
+ {t:'Batman (Renascimento) – Tom King',y:'2016–2019',st:2,m:/tom king|renascimento\).{0,3}tom/i,d:'Batman e Mulher-Gato no centro. Elogiada, mas divide opiniões.'},
+ {t:'Batman: O Cavaleiro das Trevas',y:'1986',st:3,m:/cavaleiro das trevas/i,d:'Frank Miller. Bruce Wayne velho volta à ativa. Fora da cronologia, essencial.'},
+ {t:'Batman: Cavaleiro Branco',y:'2017',st:2,m:/cavaleiro branco/i,d:'Sean Murphy. E se o Coringa ficasse são e virasse o herói?'},
+ {t:'Batman: Terra Um',y:'2012',st:2,m:/^batman.{0,3}terra um/i,d:'Geoff Johns recria a origem do zero.'},
+ {t:'Batman: O Último Cavaleiro da Terra',y:'2019',st:2,m:/[úu]ltimo cavaleiro/i,d:'Snyder e Capullo num futuro pós-apocalíptico.'}]},
+{n:'Superman e Mulher-Maravilha',d:'',it:[
+ {t:'A Morte do Superman',y:'1992',st:2,m:/morte do superman/i,d:'Apocalypse mata o Superman. Um marco dos anos 90.'},
+ {t:'Mulher-Maravilha (1987) – George Pérez',y:'1987',st:3,m:/p[ée]rez|mulher-maravilha \(1987/i,d:'A versão definitiva de Diana, com os deuses gregos no centro.'},
+ {t:'Mulher-Maravilha: Terra Um',y:'2016',st:1,m:/maravilha.{0,3}terra um/i,d:'Releitura de Grant Morrison. Polêmica.'}]},
+{n:'Lanterna Verde',d:'A fase de Geoff Johns é a espinha dorsal: Renascimento, Guerra dos Anéis e A Noite Mais Densa.',it:[
+ {t:'Lanterna Verde e Arqueiro Verde',y:'1970',st:3,m:/lanterna verde e arqueiro/i,d:'Denny O\'Neil e Neal Adams levam os heróis para temas sociais. Clássico.'},
+ {t:'Lanterna Verde: Amanhecer Esmeralda',y:'1989',st:1,m:/amanhecer esmeralda/i,d:'A origem de Hal Jordan recontada.'},
+ {t:'Lanterna Verde: Renascimento',y:'2004',st:3,m:/lanterna verde.{0,3}renascimento/i,d:'Geoff Johns traz Hal Jordan de volta. Ponto de partida da fase.'},
+ {t:'Lanterna Verde (2005) – Geoff Johns',y:'2005–2009',st:3,m:/\(2005\)/i,d:'Inclui a Guerra dos Anéis (Tropa Sinestro). Leva direto à Noite Mais Densa.'},
+ {t:'A Noite Mais Densa',y:'2009',st:3,m:/noite mais densa/i,d:'Os mortos voltam como Lanternas Negros. Um dos grandes eventos da DC.'},
+ {t:'Lanterna Verde (2011) – Geoff Johns',y:'2011–2013',st:2,m:/\(2011\).{0,5}johns/i,d:'Sinestro de volta à Tropa e o fim da fase de Johns.'},
+ {t:'O Lanterna Verde (2018) – Grant Morrison',y:'2018',st:2,m:/\(2018\).{0,5}morrison/i,d:'Hal Jordan como policial espacial, cheio de ideias malucas.'},
+ {t:'Setor Final',y:'2019',st:3,m:/setor final/i,d:'N.K. Jemisin cria uma nova Lanterna, num mistério de ficção científica. Premiada.'}]},
+{n:'Flash',d:'',it:[
+ {t:'Flash (1987) – Wally West',y:'1987–2006',st:3,m:/wally/i,d:'A fase de Mark Waid (O Retorno de Barry Allen, Força de Aceleração) é a mais elogiada.'},
+ {t:'Flash: Renascimento',y:'2009',st:2,m:/flash.{0,3}renascimento/i,d:'Geoff Johns traz Barry Allen de volta.'},
+ {t:'Flash (2010) – Geoff Johns',y:'2010',st:2,m:/flash \(2010\)/i,d:'Barry Allen de volta, levando ao Flashpoint.'},
+ {t:'Flashpoint',y:'2011',st:3,m:/flashpoint/i,d:'Barry acorda num mundo alterado. Termina o universo antigo e começa os Novos 52.'}]},
+{n:'Liga da Justiça e grandes eventos',d:'',it:[
+ {t:'Crise nas Infinitas Terras',y:'1985',st:3,m:/crise nas infinitas/i,d:'O evento que reorganizou todo o universo DC.'},
+ {t:'Liga da Justiça (Novos 52)',y:'2011',st:2,m:/liga da justi[çc]a \(novos/i,d:'Geoff Johns e Jim Lee: a formação da Liga. Leia antes de A Guerra de Darkseid.'},
+ {t:'A Guerra de Darkseid',y:'2015',st:2,m:/guerra de darkseid/i,d:'O fim da fase de Johns na Liga.'},
+ {t:'Injustice',y:'2013–',st:2,m:/injustice|ano [123]$/i,d:'Superman vira tirano depois de uma tragédia. Ótima mesmo para quem não joga o game.'}]},
+{n:'Clássicos para adultos',d:'Obras fechadas, para ler a qualquer momento.',it:[
+ {t:'Watchmen',y:'1986',st:3,m:/watchmen/i,d:'Alan Moore e Dave Gibbons. Considerada por muitos a maior HQ já feita.'},
+ {t:'V de Vingança',y:'1988',st:3,m:/v de vingan/i,d:'Alan Moore e David Lloyd. Um anarquista mascarado contra um governo fascista.'},
+ {t:'Homem-Animal – Grant Morrison',y:'1988',st:3,m:/homem.animal/i,d:'Começa simples e termina como uma das HQs mais criativas da época.'},
+ {t:'Patrulha do Destino',y:'1989',st:2,m:/patrulha do destino/i,d:'Os heróis mais estranhos da DC, na fase de Grant Morrison.'}]}]},
 {id:'dc',col:'DC Absoluto',cor:'#3b1d4a',sub:'Um universo novo da DC, lançado em 2024: Batman, Superman e Mulher-Maravilha recriados do zero, sem precisar saber nada antes.',
 comece:['Não precisa de nenhuma leitura anterior: cada série começa do zero no #1.','Se quiser o contexto, leia antes o DC All In Especial #1 (é opcional).','Comece pelo trio Batman, Mulher-Maravilha e Superman, alternando um número de cada, na ordem em que saíram.','Depois vem a segunda leva de 2025 (Flash, Caçador de Marte e Lanterna Verde). Mal Absoluto abre o segundo ano.'],
 eras:[{n:'Prólogo (2024)',d:'Opcional. Mostra de onde vem o Universo Absoluto.',it:[
@@ -446,7 +501,7 @@ eras:[{n:'Era clássica · Claremont (1975–1991)',d:'A base de tudo que veio d
  {t:'Imortais X-Men',y:'2022–',st:3,m:/imortais x-men/i,d:'Kieron Gillen e o conselho que governa Krakoa. Uma das melhores da era.'},
  {t:'Pecados de Sinistro',y:'2023',st:2,m:/pecados de sinistro|dom[íi]nio|imorais|noturnos|tempestade e a irmandade/i,d:'Evento de Gillen: um universo onde Sinistro venceu. Leia logo depois de Imortais X-Men.'},
  {t:'Dias do Demônio',y:'2021',st:1,m:/dias do dem[ôo]nio/i,d:'Peach Momoko reimagina os X-Men no Japão antigo. Lindo de ver, à parte da cronologia.'}]}]}];
-function guia(){const owned=g=>WORKS.filter(w=>w.k==='hq'&&w.src==='drive'&&topOf(w)===g.col);
+function guia(){const owned=g=>WORKS.filter(w=>w.k==='hq'&&w.src==='drive'&&(topOf(w)===g.col||w.col===g.col||(w.anc||[]).includes(g.col))&&!(g.excl&&(g.excl.test(w.col||'')||(w.anc||[]).some(a=>g.excl.test(a)))));
 const tabs=GUIAS.map(g=>({g,ws:owned(g)}));if(!U.guia||!GUIAS.some(g=>g.id===U.guia))U.guia=(tabs.find(t=>t.ws.length)||tabs[0]).g.id;const T=tabs.find(t=>t.g.id===U.guia),G=T.g,ws=T.ws;const f=U.gf||'todas';
 const used=new Set();let num=0;const starS=n=>n?`<span class="gst" aria-label="${n} de 3 estrelas">${'★'.repeat(n)}<i>${'★'.repeat(3-n)}</i></span>`:'<span class="gst new">nova</span>';
 const stt=w=>{const p=S.prog[w.id];if(!p)return'';return p.read>=w.n?' · lido':` · ${pct(w)}%`};
@@ -460,8 +515,8 @@ const eraH=G.eras.map(e=>{const its=e.it.map(it=>{num++;const m=mOf(it);m.forEac
 const extra=ws.filter(w=>!used.has(w.id));
 const art=ws.map(w=>w.vols?volCover(w,w.vols[0].v):null).filter(Boolean).slice(0,5);
 $('main').innerHTML=`<div class="hd" style="margin-bottom:14px"><h1 style="font-size:clamp(34px,4.6vw,48px)">Guia de leitura</h1><span class="small">por onde começar e o que vale a pena ler</span></div>
-<div class="seg" style="margin-bottom:14px">${tabs.map(t=>`<button data-act="gtab" data-v="${t.g.id}" class="${t.g.id===G.id?'on':''}">${esc(t.g.col)}</button>`).join('')}</div>
-<section class="ghero" style="--c:${G.cor}"><div class="ga">${art.map(u=>`<i style="background-image:url('${bxUrl(u)}')"></i>`).join('')}</div><div class="gt"><h2>${esc(G.col)}</h2><p>${esc(G.sub)}</p>
+<div class="seg" style="margin-bottom:14px">${tabs.map(t=>`<button data-act="gtab" data-v="${t.g.id}" class="${t.g.id===G.id?'on':''}">${esc(t.g.nome||t.g.col)}</button>`).join('')}</div>
+<section class="ghero" style="--c:${G.cor}"><div class="ga">${art.map(u=>`<i style="background-image:url('${bxUrl(u)}')"></i>`).join('')}</div><div class="gt"><h2>${esc(G.nome||G.col)}</h2><p>${esc(G.sub)}</p>
 <div class="gnums"><span><b>${itemsAll.length}</b>no guia</span><span><b>${nEss}</b>essenciais</span><span><b>${nOwn}</b>você tem</span><span><b>${ws.length}</b>títulos na pasta</span></div></div></section>
 <section class="card gstart"><h2 class="cap">Por onde começar</h2><ol>${G.comece.map(c=>`<li>${esc(c)}</li>`).join('')}</ol></section>
 <div class="gfil"><div class="seg">${[['todas','Ordem completa'],['ess','Só essenciais ★★★'],['tenho','Só o que eu tenho']].map(([k,l])=>`<button data-act="gf" data-v="${k}" class="${f===k?'on':''}">${l}</button>`).join('')}</div><span class="small">★★★ essencial · ★★ muito bom · ★ para fãs</span></div>
@@ -560,13 +615,13 @@ const volNum=(name,i)=>{const n=clean(name);const m=n.match(/(?:vol(?:ume)?|v|#|
 async function scan(){if(!S.cfg.rootId){toast('Escolha a pasta da biblioteca primeiro.');return}
 U.scan='Lendo pastas…';render();try{const old=Object.fromEntries(S.lib.map(w=>[w.id,w]));const lib=[];
 const top=await listQ(`'${S.cfg.rootId}' in parents and trashed=false`);try{const rr=await gd(`files/${S.cfg.rootId}?fields=name`);const rj=await rr.json();if(rj.name)S.cfg.rootName=rj.name}catch(e){}
-const ARCX=/\.(cbr|cbz|rar)$/i;const addSeries=async(f,k,col,depth=0,top,par)=>{const all=await listQ(`'${f.id}' in parents and trashed=false`);const subs=all.filter(x=>x.mimeType===FOLDER);let fs=all.filter(x=>x.mimeType==='application/pdf'||/\.pdf$/i.test(x.name)).map(x=>({id:x.id,name:x.name,size:+x.size||0}));
+const ARCX=/\.(cbr|cbz|rar)$/i;const addSeries=async(f,k,col,depth=0,top,par,anc=[])=>{const all=await listQ(`'${f.id}' in parents and trashed=false`);const subs=all.filter(x=>x.mimeType===FOLDER);let fs=all.filter(x=>x.mimeType==='application/pdf'||/\.pdf$/i.test(x.name)).map(x=>({id:x.id,name:x.name,size:+x.size||0}));
 all.filter(x=>ARCX.test(x.name)||/x-rar|comicbook|x-cbr|x-cbz/i.test(x.mimeType)).forEach(x=>fs.push({id:x.id,name:x.name,size:+x.size||0,arc:1}));
 for(const z of all.filter(x=>(/zip/i.test(x.mimeType)||/\.zip$/i.test(x.name))&&!ARCX.test(x.name)&&!/comicbook|x-cbz/i.test(x.mimeType))){U.scan='Lendo o ZIP '+z.name+'…';render();try{const zes=await listZip(z);if(!zes.length)fs.push({id:z.id,name:z.name,size:+z.size||0,arc:1});zes.forEach((e,i)=>fs.push({id:z.id+'#'+e.off,name:e.name,size:e.usize,zip:{fid:z.id,off:e.off,csize:e.csize,method:e.method}}))}catch(err){fs.push({id:z.id,name:z.name,size:+z.size||0,arc:1})}}
-fs.sort((a,b)=>baseName(a.name).localeCompare(baseName(b.name),'pt',{numeric:true}));if(depth<4)for(const sf of subs){U.scan='Lendo '+sf.name+'…';render();await addSeries(sf,kindOf(sf.name)||k,fs.length?(col||null):clean(f.name).replace(/\s*@\S+/g,''),depth+1,top||clean(f.name).replace(/\s*@\S+/g,''),clean(f.name).replace(/\s*@\S+/g,''))}if(!fs.length)return;
+fs.sort((a,b)=>baseName(a.name).localeCompare(baseName(b.name),'pt',{numeric:true}));if(depth<4)for(const sf of subs){U.scan='Lendo '+sf.name+'…';render();await addSeries(sf,kindOf(sf.name)||k,fs.length?(col||null):clean(f.name).replace(/\s*@\S+/g,''),depth+1,top||clean(f.name).replace(/\s*@\S+/g,''),clean(f.name).replace(/\s*@\S+/g,''),[...anc,clean(f.name).replace(/\s*@\S+/g,'')])}if(!fs.length)return;
 let vols=fs.map((x,i)=>({v:volNum(baseName(x.name),i),id:x.id,name:clean(baseName(x.name)),size:x.size,zip:x.zip,arc:x.arc}));if(new Set(vols.map(x=>x.v)).size<vols.length)vols=vols.map((x,i)=>({...x,v:i+1}));vols.sort((a,b)=>a.v-b.v);
 const o=old['d_'+f.id]||{};vols.forEach(x=>{const ov=(o.vols||[]).find(y=>y.id===x.id);if(ov&&ov.pages)x.pages=ov.pages});
-const isCap=k!=='hq'&&k!=='livro'&&(vols.length>150||vols.slice(0,5).some(x=>/cap[ií]tulo|cap\.?\s*\d|chapter|ch\.?\s*\d/i.test(x.name)));let tt=clean(f.name).replace(/\s*@\S+/g,'');if(/^\(?\d{4}\)?$/.test(tt)&&par)tt=par+' ('+tt.replace(/[()]/g,'')+')';lib.push({...o,cap:isCap,id:'d_'+f.id,t:o.tt||tt,top:top||tt,k:k==='webtoon'?'manga':k,k0:k==='webtoon'?'manga':k,web0:k==='webtoon',n:vols.length,vols,src:'drive',c:o.c||colorFor(f.name),a:o.a||'',g:(o.g&&o.g!==col&&o.g!==o.col&&o.g!=='Sem gênero')?o.g:(k==='hq'?'Super-heróis':'Sem gênero'),col:col||null,pp:o.pp||(k==='hq'?32:k==='livro'?300:190)})};
+const isCap=k!=='hq'&&k!=='livro'&&(vols.length>150||vols.slice(0,5).some(x=>/cap[ií]tulo|cap\.?\s*\d|chapter|ch\.?\s*\d/i.test(x.name)));let tt=clean(f.name).replace(/\s*@\S+/g,'');if(/^\(?\d{4}\)?$/.test(tt)&&par)tt=par+' ('+tt.replace(/[()]/g,'')+')';else if(par&&/^(ano|vol(ume)?\.?|parte|livro|temporada|fase|arco)\s*([ivx]+|\d+)$/i.test(tt))tt=par+' – '+tt.replace(/^./,c=>c.toUpperCase());lib.push({...o,cap:isCap,id:'d_'+f.id,t:o.tt||tt,top:top||tt,ord:f.name,anc,k:k==='webtoon'?'manga':k,k0:k==='webtoon'?'manga':k,web0:k==='webtoon',n:vols.length,vols,src:'drive',c:o.c||colorFor(f.name),a:o.a||'',g:(o.g&&o.g!==col&&o.g!==o.col&&o.g!=='Sem gênero')?o.g:(k==='hq'?'Super-heróis':'Sem gênero'),col:col||null,pp:o.pp||(k==='hq'?32:k==='livro'?300:190)})};
 const addFile=(x,k)=>{const o=old['f_'+x.id]||{};lib.push({...o,id:'f_'+x.id,t:o.tt||clean(x.name),k:k==='webtoon'?'manga':k,k0:k==='webtoon'?'manga':k,web0:k==='webtoon',n:1,vols:[{v:1,id:x.id,name:x.name,size:+x.size||0,pages:o.vols?.[0]?.pages}],src:'drive',c:o.c||colorFor(x.name),a:o.a||'',g:o.g||'Sem gênero',pp:o.pp||(k==='livro'?300:k==='hq'?32:190)})};
 for(const f of top){const k=kindOf(f.name);if(f.mimeType===FOLDER){U.scan='Lendo '+f.name+'…';render();
 if(k){const ch=await listQ(`'${f.id}' in parents and trashed=false`);for(const c of ch){if(c.mimeType===FOLDER)await addSeries(c,k,undefined,0,clean(c.name).replace(/\s*@\S+/g,''));else if(c.mimeType==='application/pdf')addFile(c,k)}}
