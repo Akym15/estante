@@ -1,4 +1,4 @@
-const APPV='2026-12-23l';
+const APPV='2026-12-23m';
 const pdfReady=()=>Promise.race([window.__pdfReady||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
 const PDFX={wasmUrl:new URL('./',location.href).href,isEvalSupported:false};
 
@@ -974,14 +974,14 @@ return{numPages:ents.length,async getPage(n){const b=await load(n-1);const W=b.w
 /* RAR comprimido: usa o UnRAR oficial compilado para o navegador (unrar.mjs + unrar.wasm, carregados só quando precisa) */
 let unrP=null;const unrarLib=()=>unrP||(unrP=Promise.all([import('./unrar.mjs'),fetch('unrar.wasm').then(r=>{if(!r.ok)throw new Error('unrar');return r.arrayBuffer()})]).then(([m,w])=>({m,w})).catch(e=>{unrP=null;throw new Error('Não consegui carregar o leitor de .cbr. Abra o app com internet uma vez.')}));
 async function unrarFiles(u,want){const{m,w}=await unrarLib();const ab=u.byteOffset===0&&u.byteLength===u.buffer.byteLength?u.buffer:u.slice().buffer;const ex=await m.createExtractorFromData({wasmBinary:w,data:ab});
-const names=want||[...ex.getFileList().fileHeaders].filter(h=>!h.flags.directory&&IMGX.test(h.name)).map(h=>h.name);if(!names.length)return[];const{files}=ex.extract({files:names});const out=[];for(const f of files)if(f.extraction)out.push({name:f.fileHeader.name,data:f.extraction});return out}
+const hs=[...ex.getFileList().fileHeaders].filter(h=>!h.flags.directory);const nz=x=>x.replace(/\\/g,'/').normalize('NFC').toLowerCase();let names;if(want==='all')names=hs.map(h=>h.name);else if(want==='last')names=hs.length?[hs[hs.length-1].name]:[];else if(want){const ws=want.map(nz);names=hs.filter(h=>ws.includes(nz(h.name))).map(h=>h.name);if(!names.length&&hs.length)names=[hs[hs.length-1].name]}else names=hs.filter(h=>IMGX.test(h.name)).map(h=>h.name);if(!names.length)return[];const{files}=ex.extract({files:names});const out=[];for(const f of files)if(f.extraction)out.push({name:f.fileHeader.name,data:f.extraction});return out}
 /* Lista todos os arquivos de um .cbz/.cbr já baixado (inclusive RAR comprimido, via UnRAR) */
 const ARCN=/\.(cbr|cbz|rar|zip)$/i;
 async function arcList(u){if(u[0]===0x50&&u[1]===0x4b){const e=zipEOCD(u);if(!e)throw new Error('Arquivo .cbz incompleto ou corrompido.');const dv=new DataView(u.buffer,u.byteOffset,u.byteLength);
  return zipParseCD(u.subarray(e.off,e.off+e.size)).filter(f=>!/\/$/.test(f.name)).map(f=>({name:f.name,size:f.csize,get:async()=>{const s=f.off+30+dv.getUint16(f.off+26,true)+dv.getUint16(f.off+28,true);const raw=u.subarray(s,s+f.csize);return f.method===8?new Uint8Array(await inflR(raw)):raw}}))}
 const v=rarVer(u);if(!v)throw new Error('Não reconheci esse arquivo (não é PDF, .cbz nem .cbr).');const r=rarParse(u,0,v,v===4?7:8).ents.filter(e=>!e.dir);if(r.some(e=>e.enc))throw new Error('Esse .cbr tem senha.');
 if(r.every(e=>e.stored))return r.map(f=>({name:f.name,size:f.size,get:async()=>u.subarray(f.start,f.start+f.size)}));
-const fs=await unrarFiles(u,r.map(e=>e.name));return fs.map(f=>({name:f.name,size:f.data.length,get:async()=>f.data}))}
+const fs=await unrarFiles(u,'all');return fs.map(f=>({name:f.name,size:f.data.length,get:async()=>f.data}))}
 /* Páginas de um arquivo; se for um "omnibus" (vários .cbr dentro de um), junta as páginas de todos */
 async function arcPages(u,depth=0){const all=await arcList(u);let pages=pageSort(all);if(pages.length)return pages;
 const nested=all.filter(e=>ARCN.test(e.name)).sort((a,b)=>natCmp(a.name,b.name));if(!nested.length||depth>0)throw new Error('Não achei páginas (imagens) dentro desse arquivo.');
@@ -1004,7 +1004,7 @@ else{const v=rarVer(head);if(!v)throw new Error('formato');let b2=head,base=0,st
  for(let hop=0;hop<40;hop++){const r=rarParse(b2,base,v,st);for(const e of r.ents){if(e.dir)continue;if(!first)first=e;if(IMGX.test(e.name)){found=e;break}if(!nested&&ARCN.test(e.name)&&e.size<150e6)nested=e}if(found||r.stop==null)break;if(nested&&hop>3)break;st=base=r.stop;b2=await rd(base,base+65536)}
  const tgt=found||nested;if(!tgt)throw new Error('sem imagens');if(tgt.enc)throw new Error('senha');
  let data;if(tgt.stored)data=await rd(tgt.start,tgt.start+tgt.size);
- else{const fh=first.hs0;if(tgt.start+tgt.size-fh>200e6)throw new Error('grande demais para tirar a capa');const body=await rd(fh,tgt.start+tgt.size);const out=await unrarFiles(rarMini(v,head,fh,body),[tgt.name]);if(!out.length)throw new Error('rar');data=out[0].data}
+ else{const fh=first.hs0;if(tgt.start+tgt.size-fh>200e6)throw new Error('grande demais para tirar a capa');const body=await rd(fh,tgt.start+tgt.size);let out;try{out=await unrarFiles(rarMini(v,head,fh,body),'last')}catch(e){throw new Error('rar: '+(e&&e.message||e))}if(!out.length)throw new Error('rar: nada extraído');data=out[0].data}
  if(!found)return coverFromArcBytes(vol.id,data);img=data}
 await coverFromImg(vol.id,img)}
 async function coverFromImg(id,data){const b=await createImageBitmap(new Blob([data]));const c=document.createElement('canvas');c.width=360;c.height=Math.round(b.height*360/b.width);c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close&&b.close();
