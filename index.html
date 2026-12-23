@@ -63,6 +63,12 @@ input,select,textarea{font-size:16px;border:1px solid var(--line);background:var
 #bfx .bk-pg i::after{content:'';position:absolute;left:12%;right:12%;top:12%;height:2px;background:rgba(0,0,0,.07);box-shadow:0 14px 0 rgba(0,0,0,.06),0 28px 0 rgba(0,0,0,.06),0 42px 0 rgba(0,0,0,.05),0 56px 0 rgba(0,0,0,.05)}
 #bfx .bk-cv{position:absolute;inset:0;transform-origin:left center;transform-style:preserve-3d;z-index:2}#bfx .bk-cv .f,#bfx .bk-cv .b{position:absolute;inset:0;border-radius:2px 6px 6px 2px;backface-visibility:hidden}#bfx .bk-cv .f{background:var(--c) center/cover;box-shadow:inset 8px 0 10px rgba(0,0,0,.25);display:grid;place-items:center;color:#fff;font:600 22px 'Cormorant Garamond',serif;text-align:center;padding:12px}#bfx .bk-cv .b{background:linear-gradient(270deg,#e9e0cf,#f7f1e6 40%);transform:rotateY(180deg);box-shadow:inset -8px 0 16px rgba(0,0,0,.12)}
 #bfx .bk-msg{position:absolute;left:0;right:0;bottom:3vh;text-align:center;color:#e9dccb;font-size:14px;letter-spacing:.02em;opacity:.9}
+.rnav2{display:flex;align-items:center;gap:8px}.rth{flex:1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:4px 2px;scroll-snap-type:x proximity;-webkit-mask:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}.rth::-webkit-scrollbar{display:none}
+.th{flex:0 0 auto;height:84px;min-width:56px;padding:2px;border:2px solid transparent;border-radius:8px;background:rgba(255,255,255,.06);position:relative;cursor:pointer;min-height:0;scroll-snap-align:center;display:grid;place-items:center}
+.th img{height:76px;width:auto;display:block;border-radius:4px}.th.ok{background:transparent}.th.on{border-color:#D07B83;background:rgba(208,123,131,.15)}
+.th span{position:absolute;bottom:3px;right:4px;font-size:10px;line-height:14px;background:rgba(0,0,0,.65);color:#fff;border-radius:4px;padding:0 4px;direction:ltr}
+.rthp{display:table;margin:0 auto 8px;background:rgba(125,16,35,.92);color:#fff;font-size:13px;padding:5px 14px;border-radius:20px}
+@media(max-width:600px){.th{height:66px;min-width:44px}.th img{height:58px}}
 </style>
 </head>
 <body>
