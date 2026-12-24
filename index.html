@@ -417,6 +417,31 @@ td.nw{white-space:nowrap}
 .sp2.pan .sq{width:calc(100% - 6px);aspect-ratio:1;flex:none;border:1.5px solid rgba(255,248,238,.85);background:rgba(255,248,238,.25) center 22%/260% auto no-repeat;border-radius:1px}
 .sp2.pan .st{flex:1;max-height:none;font-size:14px;letter-spacing:.04em;text-transform:uppercase;font-family:Outfit,sans-serif;font-weight:700}
 .sp2.pan .nb{flex:none;width:100%;background:rgba(0,0,0,.28);font:700 13px/1 Outfit,sans-serif;padding:6px 0 7px;text-align:center}
+
+/* Boxes premium de frente + estante iluminada */
+.pbx{position:relative;z-index:2;flex:none;cursor:pointer;margin:0 6px;transition:transform .25s ease;filter:drop-shadow(0 14px 12px rgba(0,0,0,.55))}
+.pbx:hover,.pbx:focus-visible{transform:translateY(-5px)}
+.pbx-h{position:absolute;left:50%;top:-15px;width:34%;height:21px;transform:translateX(-50%);border:5px solid #6d5a4c;border-bottom:0;border-radius:14px 14px 0 0;box-shadow:inset 0 2px 0 rgba(255,235,200,.35),0 -1px 0 rgba(255,235,200,.3),0 -3px 6px rgba(0,0,0,.5)}
+.pbx-h::before,.pbx-h::after{content:'';position:absolute;bottom:-4px;width:12px;height:8px;border-radius:2px;background:linear-gradient(#e6c57a,#9b7030);box-shadow:0 1px 2px rgba(0,0,0,.6)}
+.pbx-h::before{left:-10px}.pbx-h::after{right:-10px}
+.pbx-f{position:absolute;inset:0;border-radius:7px;background:radial-gradient(circle,#d9b66b 0 1.5px,transparent 2.2px) 4px 4px/15px 15px,linear-gradient(160deg,color-mix(in srgb,var(--c) 42%,#2e221d),color-mix(in srgb,var(--c) 22%,#120c0a));box-shadow:inset 0 0 0 2px rgba(0,0,0,.55),inset 0 2px 0 rgba(255,255,255,.16),inset 0 -8px 12px rgba(0,0,0,.45)}
+.pbx-a{position:absolute;inset:11px 13px;border-radius:3px;overflow:hidden;background:#1a1210;box-shadow:0 0 0 2px #b98f43,0 0 0 3px rgba(0,0,0,.65),inset 0 0 16px rgba(0,0,0,.55)}
+.pbx-a::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.14),transparent 30%,transparent 68%,rgba(0,0,0,.35));pointer-events:none}
+.pbx-a .bx-art{background-position:center 35%}
+.bx-txt0{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;color:#F3E3C8;font:700 18px/1.1 var(--serif,Georgia,serif);text-shadow:0 2px 4px #000}
+.pc{position:absolute;width:22px;height:22px;background:linear-gradient(135deg,#f6dc98,#b5873a 55%,#7a5520);clip-path:polygon(0 0,100% 0,100% 34%,34% 34%,34% 100%,0 100%);filter:drop-shadow(0 1px 1px rgba(0,0,0,.7));z-index:2}
+.pc.tl{left:2px;top:2px}.pc.tr{right:2px;top:2px;transform:scaleX(-1)}.pc.bl{left:2px;bottom:2px;transform:scaleY(-1)}.pc.br{right:2px;bottom:2px;transform:scale(-1)}
+.pl{position:absolute;left:50%;bottom:2px;width:30px;height:8px;transform:translateX(-50%);border-radius:2px;background:linear-gradient(#f0d48c,#9c7130);box-shadow:0 1px 2px rgba(0,0,0,.7);z-index:2}
+.pbx .bx-tag{z-index:3;top:16px;left:18px}
+.pbx-cap{position:absolute;left:-8px;right:-8px;top:calc(100% + 9px);text-align:center;color:#F4E6CD;line-height:1.25;text-shadow:0 1px 2px #000;pointer-events:none}
+.pbx-cap b{display:block;font-weight:700;letter-spacing:.05em;text-transform:uppercase;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pbx-cap small{display:block;color:#D2BC98;font-size:11px}
+.case.box .srow{background:radial-gradient(110% 85% at 50% -12%,rgba(255,206,140,.32),rgba(255,206,140,.07) 46%,transparent 72%),linear-gradient(#2d1f16,#1c130e);padding-top:34px;min-height:206px;gap:18px}
+.case.box .srow::before{content:'';position:absolute;left:5%;right:5%;top:0;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,#ffe2b0 18%,#fff3da 50%,#ffe2b0 82%,transparent);box-shadow:0 0 14px 3px rgba(255,205,140,.55),0 8px 34px 10px rgba(255,190,120,.16)}
+.case.box .board{height:46px;background:linear-gradient(#8d5c3a,#6b4229 12%,#4d2f1d 62%,#3a2316);box-shadow:inset 0 2px 0 rgba(255,225,180,.38),inset 0 -3px 6px rgba(0,0,0,.35),0 10px 14px -6px rgba(0,0,0,.6)}
+.dimg img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 6px rgba(0,0,0,.55))}
+.case.box .dimg{margin-bottom:2px}
+@media(max-width:600px){.pbx-cap b{font-size:10.5px}.case.box .srow{gap:12px;justify-content:center}}
 </style>
 <div class="ov modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mt"></div>
 <div class="ov rd" id="reader" role="dialog" aria-modal="true" aria-label="Leitor"></div>

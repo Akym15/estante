@@ -1,4 +1,4 @@
-const APPV='2026-12-24a';
+const APPV='2026-12-24b';
 const pdfReady=()=>Promise.race([window.__pdfReady||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
 const PDFX={wasmUrl:new URL('./',location.href).href,isEvalSupported:false};
 
@@ -122,7 +122,10 @@ hera:[64,28,`<path d="M24 8c-6 24-14 50-12 100M34 8c2 26 6 50 4 86M42 8c10 18 16
 bau:[74,58,`<rect x="4" y="22" width="66" height="34" rx="3" fill="#7A4A2C"/><path d="M4 24q33-28 66 0z" fill="#8C5A36"/><rect x="4" y="22" width="66" height="5" fill="#5A3420"/><rect x="14" y="8" width="6" height="48" fill="#4A2A1A" opacity=".55"/><rect x="54" y="8" width="6" height="48" fill="#4A2A1A" opacity=".55"/><rect x="31" y="26" width="12" height="14" rx="2" fill="#C9A27A"/><circle cx="37" cy="33" r="2" fill="#4A2A1A"/>`],
 lanterna:[48,96,`<path d="M16 10a8 8 0 0 1 16 0" stroke="#3B2A22" stroke-width="3" fill="none"/><path d="M10 18h28l-4-8H14z" fill="#3B2A22"/><rect x="12" y="18" width="24" height="56" fill="rgba(255,226,170,.35)" stroke="#3B2A22" stroke-width="2.5"/><path d="M24 18v56" stroke="#3B2A22" stroke-width="1.5"/><rect x="19" y="48" width="10" height="22" rx="2" fill="#F5EBDD"/><path d="M24 36q5 6 0 12q-5-6 0-12z" fill="#F2B45C"/><circle cx="24" cy="44" r="10" fill="rgba(255,200,120,.35)"/><rect x="8" y="74" width="32" height="8" rx="2" fill="#3B2A22"/>`],
 cacto:[50,80,`<path d="M12 54h26l-3 24H15z" fill="#C2704C"/><rect x="9" y="50" width="32" height="6" rx="2" fill="#D98760"/><rect x="18" y="12" width="14" height="40" rx="7" fill="#5C7F46"/><rect x="6" y="26" width="10" height="20" rx="5" fill="#5C7F46"/><rect x="34" y="20" width="10" height="18" rx="5" fill="#5C7F46"/><path d="M12 40h8M38 34h-6" stroke="#5C7F46" stroke-width="6"/><circle cx="25" cy="11" r="3.5" fill="#E58FA0"/>`]};
-const deco=(k,i)=>{const [w,h,inner]=DECO[k];return`<div class="dec dec-${k}" aria-hidden="true" style="width:${w}px;height:${h}px"><svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="overflow:visible">${inner}</svg></div>`};
+Object.assign(DECO,{a1:[119,112,null,'deco/a1.webp'],a10:[97,112,null,'deco/a10.webp'],a2:[101,112,null,'deco/a2.webp'],a3:[67,112,null,'deco/a3.webp'],a4:[93,112,null,'deco/a4.webp'],a5:[196,112,null,'deco/a5.webp'],a6:[125,112,null,'deco/a6.webp'],a7:[99,112,null,'deco/a7.webp'],a8:[148,112,null,'deco/a8.webp'],a9:[81,112,null,'deco/a9.webp'],c1:[93,112,null,'deco/c1.webp'],c10:[77,112,null,'deco/c10.webp'],c2:[69,112,null,'deco/c2.webp'],c3:[114,112,null,'deco/c3.webp'],c4:[104,112,null,'deco/c4.webp'],c5:[105,112,null,'deco/c5.webp'],c6:[128,112,null,'deco/c6.webp'],c7:[112,112,null,'deco/c7.webp'],c8:[115,112,null,'deco/c8.webp'],c9:[128,112,null,'deco/c9.webp'],f1:[133,112,null,'deco/f1.webp'],f10:[77,112,null,'deco/f10.webp'],f2:[103,112,null,'deco/f2.webp'],f3:[96,112,null,'deco/f3.webp'],f4:[197,112,null,'deco/f4.webp'],f5:[109,112,null,'deco/f5.webp'],f6:[99,112,null,'deco/f6.webp'],f7:[101,112,null,'deco/f7.webp'],f8:[126,112,null,'deco/f8.webp'],f9:[119,112,null,'deco/f9.webp'],m1:[104,112,null,'deco/m1.webp'],m10:[98,112,null,'deco/m10.webp'],m2:[115,112,null,'deco/m2.webp'],m3:[102,112,null,'deco/m3.webp'],m4:[163,112,null,'deco/m4.webp'],m5:[105,112,null,'deco/m5.webp'],m6:[90,112,null,'deco/m6.webp'],m7:[105,112,null,'deco/m7.webp'],m8:[92,112,null,'deco/m8.webp'],m9:[87,112,null,'deco/m9.webp']});
+const DSEQ={manga:['f','a','f','m'],hq:['c','f','c','m'],livro:['f','m']};
+const nextDeco=(k,ct)=>{const seq=DSEQ[k]||DSEQ.manga;const t=seq[ct.n%seq.length];ct.n++;ct[t]=(ct[t]||0)+1;return t+(((ct[t]-1)%10)+1)};
+const deco=(k,i)=>{const [w,h,inner,src]=DECO[k];if(src)return`<div class="dec dimg" aria-hidden="true" style="width:${w}px;height:${h}px"><img src="${src}" alt="" loading="lazy" decoding="async" width="${w}" height="${h}"></div>`;return`<div class="dec dec-${k}" aria-hidden="true" style="width:${w}px;height:${h}px"><svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="overflow:visible">${inner}</svg></div>`};
 /* Coleções de HQ: cada pasta dentro de HQs vira um box (DC Absoluto, X-Men...) */
 const topOf=w=>w.top||w.col||w.t;
 function entriesOf(list){const out=[],cs=new Map();list.forEach(w=>{if(w.k==='hq'&&w.src==='drive'){const k=topOf(w);if(!cs.has(k)){const c={coll:1,id:'col:'+k,t:k,k:'hq',a:'',ws:[]};cs.set(k,c);out.push(c)}cs.get(k).ws.push(w)}else out.push(w)});
@@ -134,8 +137,7 @@ if(own)art=`<span class="bx-art" style="background-image:url('${bxUrl(own)}')"><
 else{const pool=c.ws.map(w=>w.vols?volCover(w,w.vols[0].v):null).filter(Boolean);const step=Math.max(1,Math.floor(pool.length/4));const picks=[];for(let i=0;i<pool.length&&picks.length<4;i+=step)picks.push(pool[i]);
  art=picks.length?`<span class="bx-col">${picks.map(u=>`<i style="background-image:url('${bxUrl(u)}')"></i>`).join('')}</span>`:''}
 const isR=c.ws.some(w=>S.prog[w.id]&&reading().some(r=>r.id===w.id));const col=c.ws[0]?serColor(c.ws[0]):'#7D1023';
-return`<div class="bx${isR?' on':''}" data-act="coll" data-v="${esc(c.t)}" role="button" tabindex="0" aria-label="${esc(c.t)}, ${c.ws.length} títulos" title="${esc(c.t)}" style="--c:${col};width:${bw}px">
-<span class="bx-face">${art}<span class="bx-shade"></span><span class="bx-txt"><b>${esc(c.t)}</b><small>${c.ws.length} títulos · ${c.n} edições</small></span>${isR?'<em class="bx-tag">Lendo</em>':''}</span><span class="bx-side"></span></div>`}
+return pbox({act:`data-act="coll" data-v="${esc(c.t)}"`,t:c.t,sub:`${c.ws.length} títulos · ${c.n} edições`,c:col,bw,art,isR,aria:`${esc(c.t)}, ${c.ws.length} títulos`})}
 function collPage(){const name=U.coll;const ws=WORKS.filter(w=>w.k==='hq'&&w.src==='drive'&&topOf(w)===name).sort((a,b)=>natCmp(a.ord||a.t,b.ord||b.t));if(!ws.length){U.coll=null;return lib()}
 if(online())queueCovers(ws.map(w=>w.vols&&w.vols[0]).filter(Boolean),1);
 const subs=new Map([[name,[]]]);[...new Set(ws.map(w=>w.col&&w.col!==name&&w.col!==w.t?w.col:name))].sort(natCmp).forEach(k=>{if(!subs.has(k))subs.set(k,[])});ws.forEach(w=>{const k=w.col&&w.col!==name&&w.col!==w.t?w.col:name;if(!subs.has(k))subs.set(k,[]);subs.get(k).push(w)});if(!subs.get(name).length)subs.delete(name);
@@ -149,23 +151,27 @@ const backBtn=()=>`<button data-act="back" style="margin-bottom:16px">← ${U.co
 function boxHtml(w,bw){const p=S.prog[w.id];const vs=w.vols?vlist(w):[];const tot=w.cap?(w.vm?volGroups(w).length:vs.length):w.n;
 const read=p?Math.min(tot,w.cap?(w.vm?volGroups(w).filter(g=>g.chs.every(c=>c<=p.read)).length:0):(vs.filter(v=>v<=p.read).length)):0;
 const pct=tot?Math.round(read/tot*100):0;const url=u=>String(u).replace(/['\\)"]/g,'');let art='';
-const own=(S.bxImg||{})['w:'+w.id];if(own||w.banner)art=`<span class="bx-art" style="background-image:url('${url(own||w.banner)}')"></span>`;
+const own=(S.bxImg||{})['w:'+w.id];const bi=BXART[norm0(w.t)];if(own||bi||w.banner)art=`<span class="bx-art" style="background-image:url('${url(own||bi||w.banner)}')"></span>`;
 else{const picks=[];const src=w.cap&&w.vm?volGroups(w).map(g=>g.chs[0]):vs;const step=Math.max(1,Math.floor(src.length/4));for(let i=0;i<src.length&&picks.length<4;i+=step){const c=volCover(w,src[i]);if(c)picks.push(c)}
  if(!picks.length&&w.cover)picks.push(w.cover);art=picks.length?`<span class="bx-col">${picks.map(c=>`<i style="background-image:url('${url(c)}')"></i>`).join('')}</span>`:''}
 const unitW=w.k==='hq'?'edições':'volumes';const isR=!!p&&reading().some(r=>r.id===w.id);
-return`<div class="bx${isR?' on':''}" data-act="open" data-id="${w.id}" role="button" tabindex="0" aria-label="${esc(w.t)}, ${tot} ${unitW}" title="${esc(w.t)}" style="--c:${serColor(w)};width:${bw}px">
-<span class="bx-face">${art}<span class="bx-shade"></span><span class="bx-txt"><b>${esc(w.t)}</b><small>${tot} ${unitW}${w.col&&w.col!==w.t&&!U.coll?` · ${esc(w.col)}`:''}</small></span>${pct?`<span class="bx-bar"><i style="width:${pct}%"></i></span>`:''}${isR?'<em class="bx-tag">Lendo</em>':''}</span><span class="bx-side"></span></div>`}
+return pbox({act:`data-act="open" data-id="${w.id}"`,t:w.t,sub:`${tot} ${unitW}${w.col&&w.col!==w.t&&!U.coll?` · ${esc(w.col)}`:''}`,c:serColor(w),bw,art,pct,isR,aria:`${esc(w.t)}, ${tot} ${unitW}`})}
+const norm0=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'');
+const BXART={berserk:'deco/bx-berserk.webp'};
+function pbox(o){const H=Math.round(o.bw*.5);return`<div class="pbx${o.isR?' on':''}" ${o.act} role="button" tabindex="0" aria-label="${o.aria}" title="${esc(o.t)}" style="--c:${o.c};width:${o.bw}px;height:${H}px">
+<span class="pbx-h" aria-hidden="true"></span><span class="pbx-f"><span class="pbx-a">${o.art||`<span class="bx-txt0">${esc(o.t)}</span>`}${o.pct?`<span class="bx-bar"><i style="width:${o.pct}%"></i></span>`:''}</span><i class="pc tl"></i><i class="pc tr"></i><i class="pc bl"></i><i class="pc br"></i><i class="pl"></i></span>${o.isR?'<em class="bx-tag">Lendo</em>':''}
+<span class="pbx-cap"><b>${esc(o.t)}</b><small>${o.sub}</small></span></div>`}
 function bookcase(list,cwArg){const cw=cwArg||Math.max(240,($('main').clientWidth||900)-(innerWidth<600?70:160));const face=U.face;
 const vary=(hex,i)=>`color-mix(in srgb,${hex} ${86+((i*37)%14)}%,${i%2?'#000':'#fff'})`;
-const items=[];const order=['manga','hq','livro'];const DK=['planta','figura','ampulheta','hera','globo','lanterna','cacto','bau'];let dk=0,since=0;
-const pushDeco=()=>{items.push({d:DK[dk%DK.length]});dk++;since=0};
-order.forEach((k,gi)=>{const ws=list.filter(w=>w.k===k);if(!ws.length)return;if(items.length)pushDeco();
+const items=[];const order=['manga','hq','livro'];let since=0,curK='manga';const dct={n:0};
+const pushDeco=()=>{items.push({d:nextDeco(curK,dct)});since=0};
+order.forEach((k,gi)=>{const ws=list.filter(w=>w.k===k);if(!ws.length)return;if(items.length)pushDeco();curK=k;
 ws.forEach(w=>{const p=S.prog[w.id];const g0=items.length;
-if(w.coll){if(face==='box'){items.push({w,box:1,sw:innerWidth<600?210:272});since+=2}else{items.push({w,cov:1,sw:92});since+=3}}
+if(w.coll){if(face==='box'){items.push({w,box:1,sw:innerWidth<600?Math.max(200,Math.min(300,innerWidth-110)):272});since+=3}else{items.push({w,cov:1,sw:92});since+=3}}
 else if(face==='lombada'&&w.cap&&w.vols){const gs=volGroups(w);const sc=serColor(w);gs.slice(0,12).forEach((g,i)=>{items.push({w,v:g.num,sw:30,sh:162,c:sc,img:volCover(w,g.chs[0]),pan:true,rb:p&&g.chs.includes(p.v),last:i===Math.min(12,gs.length)-1&&gs.length>12?gs.length-12:0});since++})}
 else if(face==='lombada'){const vs=w.k==='livro'?[0]:vlist(w).slice(0,12);const nv=vs.length;const sc=serColor(w);vs.forEach((v,i)=>{const sw=w.k==='livro'?Math.round(Math.max(26,Math.min(46,w.pp/16))):(w.k==='hq'?26:30);const sh=w.k==='livro'?168+((w.pp*7)%22):(w.k==='hq'?178:162);
 items.push({w,v,sw,sh,c:w.k==='livro'?vary(w.c,i+1):sc,img:w.k==='livro'?null:volCover(w,v),pan:w.k!=='livro',rb:p&&(w.k==='livro'||p.v===v),last:w.k!=='livro'&&i===nv-1&&w.n>nv?w.n-nv:0});since++})}
-else if(face==='box'&&w.k!=='livro'){items.push({w,box:1,sw:innerWidth<600?210:272});since+=2}
+else if(face==='box'&&w.k!=='livro'){items.push({w,box:1,sw:innerWidth<600?Math.max(200,Math.min(300,innerWidth-110)):272});since+=3}
 else{items.push({w,cov:1,sw:w.k==='livro'?96:92});since+=3}
 const grp=items.splice(g0);items.push({grp});
 if(since>=8)pushDeco()})});
