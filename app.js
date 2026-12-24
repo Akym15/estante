@@ -1,4 +1,4 @@
-const APPV='2026-12-23n';
+const APPV='2026-12-24a';
 const pdfReady=()=>Promise.race([window.__pdfReady||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
 const PDFX={wasmUrl:new URL('./',location.href).href,isEvalSupported:false};
 
@@ -339,14 +339,15 @@ ${fw?`<div class="fvb"><div>${cover(fw)}</div><div><h3>${esc(fw.t)}</h3><div cla
 <section class="rk rmo"><div class="lb"><span>Concluídos por mês</span><span>${tm?'melhor mês: '+MES[tm[0]-1]:''}</span></div>
 <div class="lg" style="justify-content:flex-start;margin-top:8px">${Object.entries(KC).map(([k,c])=>`<span><i style="background:${c}"></i>${KN[k]}</span>`).join('')}</div>
 <div class="mo">${mm.map((m,i)=>`<div title="${MES[i]}: ${m.t}">${m.t?`<b style="font-size:11px;color:var(--ink)">${m.t}</b>`:''}${['hq','livro','manga'].map(k=>m[k]?`<i style="height:${m[k]/mx*130}px;background:${KC[k]}"></i>`:'').join('')}<span>${MES[i].slice(0,3).toLowerCase()}</span></div>`).join('')}</div></section>
-</div><p class="small" style="margin-top:16px">Números calculados das leituras de exemplo e das que você registrar.</p>`;
+</div><section class="card" style="margin-top:16px"><div class="hd"><h2>Histórico de ${Y}</h2><span class="small">${L.length} ${L.length===1?'registro':'registros'} · <button class="lk" data-act="cleanm">Limpar dados…</button></span></div>${L.length?`<details><summary class="small">Ver e apagar registros</summary>${S.log.map((l,i)=>String(l.d).startsWith(Y)?`<div class="kv"><span>${esc(l.t)}</span><b>${nf(l.pp)} págs. · ${fd(l.d)} <button class="xdel2" data-act="logdel" data-i="${i}" aria-label="Apagar ${esc(l.t)}" title="Apagar">×</button></b></div>`:'').join('')}</details>`:'<p class="small">Nada registrado ainda. Quando você terminar um volume ou capítulo no app, ele aparece aqui.</p>'}</section>
+<p class="small" style="margin-top:16px">Números calculados a partir das leituras que você termina no app ou registra.</p>`;
 $('ry').onchange=e=>{U.ry=e.target.value;render()};$('wm').onchange=e=>{U.wm=+e.target.value;render()};$('wg').onchange=e=>{U.wg=e.target.value;render()};$('fv').onchange=e=>{U.fav=e.target.value;render()};
 $('rg').onchange=e=>{const v=Math.max(1,+e.target.value||1);S.goal=v;save();render()}}
 
 function notas(){const ids=[...new Set([...Object.keys(S.rate),...Object.keys(S.notes),...reading().map(w=>w.id)])].filter(W);
-$('main').innerHTML=`<div class="hd" style="margin-bottom:18px"><h1 style="font-size:clamp(34px,4.6vw,48px)">Notas e reviews</h1><span class="small">${ids.length} obras avaliadas · o texto salva sozinho</span></div>
-<div class="nfull">${ids.map(id=>{const w=W(id);return`<div class="card"><div>${cover(w)}</div><div><b style="font-weight:600">${esc(w.t)}</b><div class="small">${KN[w.k]} · ${esc(w.a)}</div>${stars(id,S.rate[id])}<textarea data-note="${id}" aria-label="Review de ${esc(w.t)}" placeholder="O que achou?">${esc(S.notes[id]||'')}</textarea></div></div>`}).join('')}</div>
-<div class="card" style="margin-top:18px"><div class="hd"><h2>Registradas fora do app</h2></div>${S.log.filter(l=>l.k==='livro').map(l=>`<div class="kv"><span>${esc(l.t)}${l.r?' · '+'★'.repeat(l.r):''}</span><b>${nf(l.pp)} págs. · ${fd(l.d)}</b></div>`).join('')}</div>`;
+$('main').innerHTML=`<div class="hd" style="margin-bottom:18px"><h1 style="font-size:clamp(34px,4.6vw,48px)">Notas e reviews</h1><span class="small">${ids.length} obras avaliadas · o texto salva sozinho · <button class="lk" data-act="cleanm">Limpar dados…</button></span></div>
+<div class="nfull">${ids.map(id=>{const w=W(id);return`<div class="card" style="position:relative"><button class="xdel" data-act="notedel" data-id="${id}" aria-label="Apagar nota de ${esc(w.t)}" title="Apagar nota e review">×</button><div>${cover(w)}</div><div><b style="font-weight:600">${esc(w.t)}</b><div class="small">${KN[w.k]} · ${esc(w.a)}</div>${stars(id,S.rate[id])}<textarea data-note="${id}" aria-label="Review de ${esc(w.t)}" placeholder="O que achou?">${esc(S.notes[id]||'')}</textarea></div></div>`}).join('')}</div>
+${S.log.some(l=>l.k==='livro')?`<div class="card" style="margin-top:18px"><div class="hd"><h2>Registradas fora do app</h2></div>${S.log.map((l,i)=>l.k!=='livro'?'':`<div class="kv"><span>${esc(l.t)}${l.r?' · '+'★'.repeat(l.r):''}</span><b>${nf(l.pp)} págs. · ${fd(l.d)} <button class="xdel2" data-act="logdel" data-i="${i}" aria-label="Apagar registro ${esc(l.t)}" title="Apagar">×</button></b></div>`).join('')}</div>`:''}`;
 document.querySelectorAll('[data-note]').forEach(t=>t.oninput=()=>{S.notes[t.dataset.note]=t.value;save()})}
 
 function kindleModal(pre){const m=$('modal');const opts=WORKS.map(w=>`<option value="${esc(w.t)}">`).join('');
@@ -555,7 +556,7 @@ if(r0&&r0.width){const sx=r0.width/Wd,sy=r0.height/H,dx=r0.left-cx,dy=r0.top-cy;
 let float=null;setTimeout(()=>{float=inn.animate([{transform:'translateY(0) rotateY(0deg) rotateZ(0deg)'},{transform:'translateY(-7px) rotateY(-7deg) rotateZ(.6deg)'},{transform:'translateY(0) rotateY(0deg) rotateZ(0deg)'}],{duration:2600,iterations:Infinity,easing:'ease-in-out'})},r0?780:0);
 const msg=fx.querySelector('.bk-msg');const o=U.rd;let ending=false;
 const out=()=>fx.animate([{opacity:1},{opacity:0}],{duration:320,fill:'forwards'}).onfinish=()=>fx.remove();
-const finish=async ok=>{ending=true;clearInterval(tick);let ps=[];await sleep(60);const two=o&&(o.shown!=null?o.shown>1:spreadOn());if(ok&&U.rd===o&&o&&o.doc)ps=await docPages(o.doc,o.pg||1,two?2:1);
+const finish=async ok=>{ending=true;clearInterval(tick);let ps=[];await sleep(60);const two=o&&(o.shown!=null?o.shown>1:spreadOn());if(ok&&U.rd===o&&o&&o.doc)ps=await docPages(o.doc,o.pg||1,two?2:1);else if(ok&&o&&o.prevUrl)ps=[o.prevUrl];
  if(!ps.length){out();return}
  const rtl=o.mode==='rtl';pgR.style.backgroundImage=`url('${ps[rtl&&ps[1]?1:0]}')`;if(ps[1])cv.querySelector('.b').style.backgroundImage=`url('${ps[rtl?0:1]}')`;
  if(float)float.cancel();
@@ -564,7 +565,8 @@ const finish=async ok=>{ending=true;clearInterval(tick);let ps=[];await sleep(60
   const sc=two?Math.min(innerWidth/(Wd*2),innerHeight/H):Math.min(innerWidth/Wd,innerHeight/H);bk.animate([{transform:`translateX(${Wd/2}px)`},{transform:`translateX(${two?Wd/2*sc:0}px) translateY(${innerHeight/2-cy-H/2}px) scale(${sc})`}],{duration:380,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
   fx.animate([{opacity:1},{opacity:1,offset:.55},{opacity:0}],{duration:480,fill:'forwards'}).onfinish=()=>fx.remove()}};
 const tick=setInterval(()=>{if(ending)return;const l=$('rload');const txt=l?l.textContent:'';if(l&&/%|MB/.test(txt))msg.textContent=txt;
- const err=l&&/não|Não|erro|Erro|Sem internet|expir/.test(txt);if(U.rd!==o||err){finish(false);return}if(!l&&arrived&&Date.now()-t0>900)finish(true)},100)}
+ const err=l&&/não|Não|erro|Erro|Sem internet|expir/.test(txt);if(U.rd!==o||err){finish(false);return}if((!l||(o&&o.prevUrl))&&arrived&&Date.now()-t0>900)finish(true)},100)}
+document.addEventListener('pointerdown',e=>{if(!U.sheet)return;const sh=$('rsheet');if(!sh||sh.hidden){U.sheet=false;return}if(sh.contains(e.target)||e.target.closest('[data-act=rsheet]'))return;sh.hidden=true;U.sheet=false;U.shClosed=Date.now()},true);
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,id=t.dataset.id,v=t.dataset.v;
 if(a==='star'){S.rate[id]=+t.dataset.n;save();render()}
 else if(a==='pt'){U.pt=v;render()}else if(a==='psel'){U.psel=id;U.pt='atual';render()}
@@ -584,6 +586,8 @@ else if(a==='stcyc'){const w=W(id);const o=S.ovr[id]=S.ovr[id]||{};const cur=pub
 else if(a==='rview'){const o=U.rd;const w=W(o.id);const ov=S.ovr[w.id]=S.ovr[w.id]||{};if(v==='cascata'){if(!isWeb(o.mode))ov.modoPag=o.mode;ov.modo='web'}else{if(isWeb(o.mode))ov.modo=ov.modoPag||(w.k==='manga'?'rtl':'ltr');L().dupla=v==='dupla'?'sempre':'nunca'}o.mode=ov.modo||o.mode;o.zoom=1;saveLocal();buildReader()}
 else if(a==='rdir'){const o=U.rd;if(isWeb(o.mode))return;const w=W(o.id);const ov=S.ovr[w.id]=S.ovr[w.id]||{};ov.modo=o.mode==='rtl'?'ltr':'rtl';o.mode=ov.modo;saveLocal();buildReader()}
 else if(a==='rfit'){const seq=['tela','altura','largura','original'];const i=seq.indexOf(L().escala);L().escala=seq[(i+1)%seq.length];saveLocal();const o=U.rd;o.zoom=1;t.textContent=FITL[L().escala];const sc=$('rsc');if(sc)sc.value=L().escala;drawPages();toast('Ajuste: '+FITL[L().escala])}
+else if(a==='logdel'){const i=+t.dataset.i;if(S.log[i]){S.log.splice(i,1);save();render();toast('Registro apagado.')}}
+else if(a==='notedel'){delete S.rate[id];delete S.notes[id];save();render();toast('Nota apagada.')}
 else if(a==='resetm')resetModal();else if(a==='cleanm')cleanModal();
 else if(a==='lview'){U.lview=v;S.lview=v;save();render()}
 else if(a==='face'){U.face=v;S.face=v;S.faceV=2;save();render()}
@@ -743,7 +747,7 @@ S.tmp=S.tmp||{};U.pre={};const BIG=60e6;
 async function keepTmp(vol,buf){if(S.dl[vol.id]||S.tmp[vol.id]||!buf)return;try{await idb.put('pdf',vol.id,buf);S.tmp[vol.id]=Date.now();saveLocal()}catch(e){}}
 function rolling(w,vol){if(!w.vols)return;const i=w.vols.indexOf(vol);const nx=w.vols[i+1];const keep=new Set([vol.id,nx&&nx.id]);
 Object.keys(S.tmp).forEach(k=>{if(!keep.has(k)){idb.del('pdf',k).catch(()=>{});delete S.tmp[k]}});saveLocal();
-if(nx&&L().baixarProximo&&online()&&!S.dl[nx.id]&&!S.tmp[nx.id]&&!U.pre[nx.id]){U.pre[nx.id]=1;idb.get('pdf',nx.id).catch(()=>null).then(h=>h?null:volBytes(nx).then(b=>keepTmp(nx,b))).catch(()=>{}).finally(()=>{delete U.pre[nx.id]})}}
+if(nx&&!(nx.arc&&/\.(cbz|zip)$/i.test(nx.name||''))&&L().baixarProximo&&online()&&!S.dl[nx.id]&&!S.tmp[nx.id]&&!U.pre[nx.id]){U.pre[nx.id]=1;idb.get('pdf',nx.id).catch(()=>null).then(h=>h?null:volBytes(nx).then(b=>keepTmp(nx,b))).catch(()=>{}).finally(()=>{delete U.pre[nx.id]})}}
 let dlQ=Promise.resolve();
 function dl(id,v){const w=W(id);const vol=w&&w.vols&&w.vols.find(x=>x.v===v);if(!vol){toast('Conecte o Drive para baixar volumes de verdade.');return}const k=vol.id;
 if(S.dl[k]){idb.del('pdf',k).catch(()=>{});delete S.dl[k];saveLocal();render();toast(`${unit(w)} ${v} removido do aparelho.`);return}if(U.loading[k]!=null)return;
@@ -776,7 +780,9 @@ try{await pdfReady();if(!window.pdfjsLib)throw new Error('O leitor de PDF não c
 const slow=setTimeout(()=>{const l=$('rload');if(l&&U.rd===o&&/^Abrindo/.test(l.textContent))l.textContent='Ainda abrindo… Se não abrir, toque em “Conectar ao Drive” (o acesso pode ter expirado) e tente de novo.'},20000);
 let buf=await idb.get('pdf',vol.id).catch(()=>null);let doc;
 if(buf)doc=await docFrom(vol,buf);
+else if(vol.arc&&/\.(cbz|zip)$/i.test(vol.name||'')&&vol.size&&navigator.onLine&&(doc=await lazyZipDoc(vol).catch(()=>null))){o.lazy=1}
 else{if(!navigator.onLine)throw new Error('Sem internet e esse volume não está baixado.');
+if(!vol.arc&&!vol.zip&&vol.size>3e6)pagePreview(o,vol);
 const t0=Date.now();buf=await volBytes(vol,p=>{const l=$('rload');if(l){const mb=vol.size?` de ${Math.round(vol.size/1e6)} MB`:'';const sec=(Date.now()-t0)/1000;const sp=sec>1&&p>0?` · ${(vol.size*p/100/1e6/sec).toFixed(1)} MB/s`:'';l.textContent=`Carregando ${p}%${mb}${sp}`}});await keepTmp(vol,buf);doc=await docFrom(vol,buf)}
 clearTimeout(slow);if(U.rd!==o){doc.destroy&&doc.destroy();return}setTimeout(()=>{if(U.rd===o)rolling(w,vol)},6000);if(U.rd!==o)return;o.doc=doc;o.total=doc.numPages;
 if(vol.pages!==doc.numPages){vol.pages=doc.numPages;const kn=w.vols.filter(x=>x.pages);w.pp=Math.round(kn.reduce((s,x)=>s+x.pages,0)/kn.length);save()}
@@ -793,7 +799,7 @@ r.innerHTML=`<div class="stage2 ${isWeb(m)?'web':''}" id="stg"></div><div class=
 <div class="rmenu${U.menu?' on':''}" id="rmenu"><div class="rtop2"><button class="rbtn" data-act="rclose" aria-label="Voltar">←</button><div class="rtt"><b>${esc(w.t)}</b><span>${w.k!=='livro'?unit(w)+' '+o.v:''}</span></div>${readTools(o)}<button class="rbtn" data-act="dl" data-id="${w.id}" data-v="${o.v}" id="rdl"></button><button class="rbtn" data-act="fs" aria-label="Tela cheia">⛶</button></div>
 <div class="rbot2"><div class="rthp" id="rthp"></div><div class="rnav rnav2"><button class="rbtn" data-act="rvol" data-v="${m==='rtl'?1:-1}" aria-label="${m==='rtl'?'Próximo':'Anterior'}">⏮</button><div class="rth" id="rth" style="direction:${m==='rtl'?'rtl':'ltr'}">${Array.from({length:o.total},(_,i)=>`<button class="th" data-th="${i+1}" aria-label="Página ${i+1}"><span>${i+1}</span></button>`).join('')}</div><button class="rbtn" data-act="rvol" data-v="${m==='rtl'?-1:1}" aria-label="${m==='rtl'?'Anterior':'Próximo'}">⏭</button></div><div class="rnav" style="display:none"><button class="rbtn" data-act="rvol" data-v="${m==='rtl'?1:-1}" aria-label="${m==='rtl'?'Próximo':'Anterior'}">⏮</button><span id="rl"></span><input id="rs" type="range" min="1" max="${o.total}" step="1" style="direction:${m==='rtl'?'rtl':'ltr'}" aria-label="Página"><span id="rr"></span><button class="rbtn" data-act="rvol" data-v="${m==='rtl'?-1:1}" aria-label="${m==='rtl'?'Anterior':'Próximo'}">⏭</button></div>
 <div class="rtools"><select id="rmd" aria-label="Modo de leitura desta obra">${opt(MODES,m)}</select><select id="rsc" aria-label="Escala"${isWeb(m)?' hidden':''}>${opt(SCALES,L().escala)}</select><span class="rzoom"${isWeb(m)?' hidden':''}><button class="rbtn" data-act="rzoom" data-v="-1" aria-label="Diminuir zoom">−</button><button class="rbtn" data-act="rzoom" data-v="0" id="rzv" aria-label="Voltar ao zoom 100%">${Math.round((o.zoom||1)*100)}%</button><button class="rbtn" data-act="rzoom" data-v="1" aria-label="Aumentar zoom">+</button></span><button class="rbtn${L().cortar?' on':''}" data-act="rcrop">Cortar bordas</button><button class="rbtn" data-act="rsheet">Ajustes</button></div></div></div>
-<div class="rsheet" id="rsheet" hidden><div class="rsh"><b>Ajustes de leitura</b><button class="rbtn" data-act="rsheet">Fechar</button></div>${leituraForm(true)}<p class="small" id="rinfo" style="margin-top:10px">Versão ${APPV}</p></div>`;
+<div class="rsheet" id="rsheet"${U.sheet?'':' hidden'}><div class="rsh"><b>Ajustes de leitura</b><button class="rbtn" data-act="rsheet">Fechar</button></div>${leituraForm(true)}<p class="small" id="rinfo" style="margin-top:10px">Versão ${APPV}</p></div>`;
 $('rs').oninput=e=>{$('rpgn').textContent=`${e.target.value} / ${o.total}`};$('rs').onchange=e=>go(+e.target.value);
 $('rmd').onchange=e=>{(S.ovr[w.id]=S.ovr[w.id]||{}).modo=e.target.value;o.mode=e.target.value;o.zoom=1;saveLocal();buildReader()};
 $('rsc').onchange=e=>{L().escala=e.target.value;saveLocal();drawPages()};wireStage($('stg'));thumbsInit();drawPages()}
@@ -863,7 +869,7 @@ else if(z==='kindle')a=y<1/4?'menu':x<1/3?'prev':'next';
 else if(z==='bordas')a=(x<.2||x>.8)?'next':y>2/3?'prev':'menu';
 if(L().inverter&&(a==='left'||a==='right'))a=a==='left'?'right':'left';
 if(a==='left')a=o.mode==='rtl'?'next':'prev';else if(a==='right')a=o.mode==='rtl'?'prev':'next';return a}
-function doAct(a){const st=$('stg');if(a==='menu'){U.menu=!U.menu;$('rmenu').classList.toggle('on',U.menu);const sh=$('rsheet');if(sh&&!U.menu)sh.hidden=true;updateBars()}
+function doAct(a){const st=$('stg');if(a==='menu'){U.menu=!U.menu;$('rmenu').classList.toggle('on',U.menu);const sh=$('rsheet');if(sh&&!U.menu){sh.hidden=true;U.sheet=false}updateBars()}
 else if(a==='next')nextPage();else if(a==='prev')prevPage();else if(a==='up')st.scrollBy({top:-st.clientHeight*.8,behavior:'smooth'});else if(a==='down')st.scrollBy({top:st.clientHeight*.8,behavior:'smooth'})}
 const setZoomLbl=()=>{const b=$('rzv');if(b&&U.rd)b.textContent=Math.round((U.rd.zoom||1)*100)+'%'};
 function wireStage(st){let x0=null,y0=null,sl0=0,st0=0,last=0,tm=null;const P=new Map();let pin=null;
@@ -881,7 +887,7 @@ st.addEventListener('pointerup',e=>{if(end(e))return;if(x0==null)return;const dx
 if(!isWeb(o.mode)&&(o.zoom||1)===1&&(L().escala==='tela'||L().escala==='livre')&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)){(o.mode==='rtl'?dx>0:dx<0)?nextPage():prevPage();return}
 if(Math.abs(dx)>10||Math.abs(dy)>10)return;const now=Date.now();
 if(now-last<300&&!isWeb(o.mode)){clearTimeout(tm);last=0;o.zoom=(o.zoom||1)>1?1:2;setZoomLbl();drawPages();return}last=now;
-const rc=st.getBoundingClientRect();const a=tapAct((e.clientX-rc.left)/rc.width,(e.clientY-rc.top)/rc.height);clearTimeout(tm);tm=setTimeout(()=>{if((o.zoom||1)>1&&a!=='menu')return;doAct(a)},isWeb(o.mode)?0:230)})}
+if(Date.now()-(U.shClosed||0)<600)return;const rc=st.getBoundingClientRect();const a=tapAct((e.clientX-rc.left)/rc.width,(e.clientY-rc.top)/rc.height);clearTimeout(tm);tm=setTimeout(()=>{if((o.zoom||1)>1&&a!=='menu')return;doAct(a)},isWeb(o.mode)?0:230)})}
 function pdfKey(e){const o=U.rd;const k=e.key;if(isWeb(o.mode)){if(k==='ArrowDown'||k===' '||k==='PageDown'){e.preventDefault();doAct('down')}else if(k==='ArrowUp'||k==='PageUp'){e.preventDefault();doAct('up')}return}
 if(k==='ArrowLeft')o.mode==='rtl'?nextPage():prevPage();else if(k==='ArrowRight')o.mode==='rtl'?prevPage():nextPage();else if(k===' '||k==='PageDown'||k==='ArrowDown'){e.preventDefault();nextPage()}else if(k==='PageUp'||k==='ArrowUp'){e.preventDefault();prevPage()}}
 async function webtoon2(){const o=U.rd;const st=$('stg');const pad=Math.round(st.clientWidth*(L().margem||0)/100);const w0=st.clientWidth-pad*2;const gap=o.mode==='webgap'?14:0;
@@ -986,6 +992,11 @@ const fs=await unrarFiles(u,'all');return fs.map(f=>({name:f.name,size:f.data.le
 async function arcPages(u,depth=0){const all=await arcList(u);let pages=pageSort(all);if(pages.length)return pages;
 const nested=all.filter(e=>ARCN.test(e.name)).sort((a,b)=>natCmp(a.name,b.name));if(!nested.length||depth>0)throw new Error('Não achei páginas (imagens) dentro desse arquivo.');
 for(const n of nested){const sub=await n.get();const ps=await arcPages(sub,1);pages=pages.concat(ps.map(p=>({...p,name:n.name+'/'+p.name})))}return pages}
+async function lazyZipDoc(vol){const len=vol.size;const rd=(a,b)=>fetchRange(vol.id,a,Math.min(len,b)-1);const base=Math.max(0,len-65557);const tail=await rd(base,len);const e=zipEOCD(tail);if(!e||e.off===0xFFFFFFFF||e.size===0xFFFFFFFF)throw new Error('zip');
+const cd=e.off>=base?tail.subarray(e.off-base,e.off-base+e.size):await rd(e.off,e.off+e.size);const es=pageSort(zipParseCD(cd));if(!es.length)throw new Error('sem imagens');
+return imgDoc(es.map(f=>({name:f.name,size:f.csize,get:async()=>{let r=await rd(f.off,f.off+30+600+f.csize);const dv=new DataView(r.buffer,r.byteOffset,r.byteLength);const st=30+dv.getUint16(26,true)+dv.getUint16(28,true);if(st+f.csize>r.length)r=await rd(f.off,f.off+st+f.csize);const d=r.subarray(st,st+f.csize);return f.method===8?new Uint8Array(await inflR(d)):d}})))}
+function pagePreview(o,vol){pdfPageJpeg(vol,o.pg||1).then(jpg=>{if(U.rd!==o||o.doc)return;const url=URL.createObjectURL(new Blob([jpg],{type:'image/jpeg'}));o.prevUrl=url;setTimeout(()=>URL.revokeObjectURL(url),120000);
+ const st=document.querySelector('#reader .stage2');if(!st)return;const im=document.createElement('img');im.className='rprev';im.alt='';im.src=url;st.prepend(im);const l=$('rload');if(l)l.classList.add('rload-sm')}).catch(()=>{})}
 async function docFrom(vol,buf){const u=new Uint8Array(buf.slice?buf.slice(0):buf);if(vol.arc&&!(u[0]===0x25&&u[1]===0x50&&u[2]===0x44&&u[3]===0x46)){const ps=await arcPages(u);return imgDoc(ps)}await pdfReady();return pdfjsLib.getDocument({...PDFX,data:u}).promise}
 /* RAR mínimo para tirar só a capa: cabeçalho principal limpo + do primeiro arquivo até a imagem da capa */
 const crc32=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}})();
@@ -1034,14 +1045,17 @@ const stm={};async function obj(n){if(off[n]!=null){const a=off[n];const b=await
  throw new Error('objeto '+n)}
 async function lenOf(body){const m=/\/Length\s+(\d+)(\s+\d+\s+R)?/.exec(body);if(!m)return 0;if(m[2]){const o=await obj(+m[1]);return +o.body.trim().split(/\s+/)[0]}return +m[1]}
 return{root,obj,lenOf,rd}}
-async function fastCover(vol){const P=await pdfObjects(vol);if(!P.root)throw new Error('sem raiz');const cat=(await P.obj(P.root)).body;let node=(await P.obj(refOf(cat,'Pages'))).body;let res=null;
-for(let d=0;d<12;d++){const r=dictOf(node,'Resources');if(r)res=r;if(/\/Type\s*\/Page(?![a-z])/.test(node))break;const k=/\/Kids\s*\[\s*(\d+)\s+\d+\s+R/.exec(node);if(!k)throw new Error('sem páginas');node=(await P.obj(+k[1])).body}
+async function pdfPageJpeg(vol,n,P){P=P||await pdfObjects(vol);if(!P.root)throw new Error('sem raiz');const cat=(await P.obj(P.root)).body;let node=(await P.obj(refOf(cat,'Pages'))).body;let res=null;n=Math.max(1,n||1);
+for(let d=0;d<40;d++){const r=dictOf(node,'Resources');if(r)res=r;if(/\/Type\s*\/Page(?![a-z])/.test(node))break;const km=/\/Kids\s*\[([^\]]*)\]/.exec(node);if(!km)throw new Error('sem páginas');const kids=[...km[1].matchAll(/(\d+)\s+\d+\s+R/g)].map(m=>+m[1]);let next=null;
+ for(const k of kids){const kb=(await P.obj(k)).body;if(/\/Type\s*\/Pages/.test(kb)){const c=+((/\/Count\s+(\d+)/.exec(kb)||[])[1]||0);if(n<=c){next=kb;break}n-=c}else{if(n===1){next=kb;break}n--}}if(!next)throw new Error('página fora');node=next}
+const own=dictOf(node,'Resources');if(own)res=own;
 if(!res)throw new Error('sem recursos');let rs=res.ref?(await P.obj(res.ref)).body:res.dict;let xo=dictOf(rs,'XObject');if(!xo)throw new Error('sem imagem');let xs=xo.ref?(await P.obj(xo.ref)).body:xo.dict;
 let refs=[...xs.matchAll(/\/[^\s/<>\[\]()]+\s+(\d+)\s+\d+\s+R/g)].map(m=>+m[1]).slice(0,8);let best=null;
 for(let pass=0;pass<2&&!best;pass++){for(const r of refs){const o=await P.obj(r);if(/\/Subtype\s*\/Form/.test(o.body)&&pass===0){const fr=dictOf(o.body,'Resources');if(fr){const fb=fr.ref?(await P.obj(fr.ref)).body:fr.dict;const fx=dictOf(fb,'XObject');if(fx){const fxs=fx.ref?(await P.obj(fx.ref)).body:fx.dict;refs=refs.concat([...fxs.matchAll(/\/[^\s/<>\[\]()]+\s+(\d+)\s+\d+\s+R/g)].map(m=>+m[1]))}}continue}
  if(!/\/Subtype\s*\/Image/.test(o.body))continue;const Wd=+((/\/Width\s+(\d+)/.exec(o.body)||[])[1]||0),Hd=+((/\/Height\s+(\d+)/.exec(o.body)||[])[1]||0);if(!best||Wd*Hd>best.a)best={o,a:Wd*Hd}}}
 if(!best)throw new Error('sem imagem');const fl=(/\/Filter\s*(\[[^\]]*\]|\/\w+)/.exec(best.o.body)||[])[1]||'';if(!/DCTDecode/.test(fl)||/Flate|LZW|JPX|JBIG/.test(fl))throw new Error('formato '+fl);
-const L=await P.lenOf(best.o.body);const jpg=await P.rd(best.o.sa,best.o.sa+L);const bmp=await createImageBitmap(new Blob([jpg],{type:'image/jpeg'}));
+const L=await P.lenOf(best.o.body);return P.rd(best.o.sa,best.o.sa+L)}
+async function fastCover(vol){const jpg=await pdfPageJpeg(vol,1);const bmp=await createImageBitmap(new Blob([jpg],{type:'image/jpeg'}));
 const sc=360/bmp.width;const c=document.createElement('canvas');c.width=360;c.height=Math.round(bmp.height*sc);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);bmp.close&&bmp.close();
 const rec={img:c.toDataURL('image/jpeg',.8),color:domColor(c)};await idb.put('cov',vol.id,rec);U.cov[vol.id]=rec;return rec}
 async function genCover(vol){if(U.cov[vol.id])return;if(vol.arc)return arcCover(vol);
@@ -1095,8 +1109,8 @@ rec.onresult=e=>{let fin='',part='';for(const r of e.results){if(r.isFinal)fin+=
 rec.onstart=()=>{listening=true;micUi()};rec.onend=()=>{listening=false;micUi()};rec.onerror=e=>{listening=false;micUi();if(e.error==='not-allowed'){const s=$('ks');if(s)s.textContent='Microfone não autorizado. Pode digitar.'}};rec.start();res()}catch(e){rej(e)}})},stop(){rec&&rec.stop();return Promise.resolve()}};
 function micUi(){const b=$('mic');if(b){b.style.background=listening?'var(--wine)':'';b.style.color=listening?'#fff':''}const st=$('ks');if(st&&listening)st.textContent='Ouvindo… fale a obra e a página.'}
 /* Configurações: aparência, leitura, capas por obra */
-const DEF_SET={tema:'auto',capaPadrao:'site',leitura:{modoManga:'rtl',modoHq:'ltr',modoLivro:'web',modoWebtoon:'web',escala:'tela',fundo:'preto',zonas:'lr',inverter:false,dupla:'auto',capaSozinha:true,cortar:false,numero:true,telaLigada:true,baixarProximo:true,qualidade:'normal',cinza:false,inverterCores:false,brilho:100,margem:0,anim:true,pularFim:false}};
-S.set=Object.assign({},DEF_SET,S.set||{});S.set.leitura=Object.assign({},DEF_SET.leitura,(S.set&&S.set.leitura)||{});S.ovr=S.ovr||{};S.fav=S.fav||{};if(S.set.leitura.fundo==='cinza')S.set.leitura.fundo='preto';if(S.capV!==2){S.set.capaPadrao='site';Object.values(S.ovr).forEach(o=>{if(o&&o.capa)delete o.capa});S.capV=2;setTimeout(()=>{try{save()}catch(e){}},2500)}
+const DEF_SET={tema:'auto',capaPadrao:'site',leitura:{modoManga:'rtl',modoHq:'ltr',modoLivro:'web',modoWebtoon:'web',escala:'tela',fundo:'preto',zonas:'lr',inverter:false,dupla:'nunca',capaSozinha:true,cortar:false,numero:true,telaLigada:true,baixarProximo:true,qualidade:'normal',cinza:false,inverterCores:false,brilho:100,margem:0,anim:true,pularFim:false}};
+S.set=Object.assign({},DEF_SET,S.set||{});S.set.leitura=Object.assign({},DEF_SET.leitura,(S.set&&S.set.leitura)||{});S.ovr=S.ovr||{};S.fav=S.fav||{};if(S.set.leitura.fundo==='cinza')S.set.leitura.fundo='preto';if(S.duplaV!==1){S.set.leitura.dupla='nunca';S.duplaV=1;setTimeout(()=>{try{saveLocal()}catch(e){}},1500)}if(S.capV!==2){S.set.capaPadrao='site';Object.values(S.ovr).forEach(o=>{if(o&&o.capa)delete o.capa});S.capV=2;setTimeout(()=>{try{save()}catch(e){}},2500)}
 function applyTheme(){const t=S.set.tema;if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t==='escuro'?'dark':'light'}
 applyTheme();
 const getP=p=>p.split('.').reduce((o,k)=>o&&o[k],S.set);
@@ -1156,13 +1170,13 @@ const ops=[['ex','Obras e leituras de exemplo',`${exLog.length} registros no his
 ['tbr','Lista “Para ler”',`${S.tbr.length} ${S.tbr.length===1?'título':'títulos'}`,1],
 ['hist','Todo o histórico de leituras (Recap e “registradas fora do app”)',`${(S.log||[]).length} registros`,0],
 ['notas','Notas e estrelas',`${new Set([...Object.keys(S.rate||{}),...Object.keys(S.notes||{})]).size} obras`,0],
-['prog','Todo o progresso de leitura',`${Object.keys(S.prog).length} obras`,0]];
+['prog','Todo o progresso de leitura',`${Object.keys(S.prog).length} obras`,0],['fav','Favoritos',`${Object.keys(S.fav||{}).length} obras`,0]];
 m.innerHTML=`<div class="mbox"><h2 id="mt">Limpar dados</h2><p class="small" style="margin:0 0 10px">Escolha o que apagar. Seus arquivos no Drive não são tocados.</p>
-${ops.map(([k,l,d,on])=>`<label class="sw" style="align-items:flex-start;margin-top:6px"><input type="checkbox" class="clck" value="${k}"${on?' checked':''}><span><b style="font-weight:600">${l}</b><br><span class="small">${d}</span></span></label>`).join('')}
+<label class="sw" style="margin-top:4px;padding:8px 10px;border:1px solid var(--line);border-radius:10px"><input type="checkbox" id="clall"><span><b>Zerar tudo (fase de testes)</b><br><span class="small">Histórico, Recap, notas, progresso, “Para ler” e favoritos voltam a zero. A biblioteca do Drive e as capas continuam.</span></span></label>${ops.map(([k,l,d,on])=>`<label class="sw" style="align-items:flex-start;margin-top:6px"><input type="checkbox" class="clck" value="${k}"${on?' checked':''}><span><b style="font-weight:600">${l}</b><br><span class="small">${d}</span></span></label>`).join('')}
 <div class="acts" style="justify-content:space-between;margin-top:16px"><button data-act="mclose">Cancelar</button><button class="pri" id="clgo">Apagar selecionados</button></div></div>`;m.classList.add('show');
-$('clgo').onclick=()=>{const sel=new Set([...m.querySelectorAll('.clck')].filter(c=>c.checked).map(c=>c.value));if(!sel.size)return;
+$('clall').onchange=e=>m.querySelectorAll('.clck').forEach(c=>c.checked=e.target.checked);$('clgo').onclick=()=>{const sel=new Set([...m.querySelectorAll('.clck')].filter(c=>c.checked).map(c=>c.value));if(!sel.size)return;
 if(sel.has('ex')){S.log=(S.log||[]).filter(mine);exProg.forEach(id=>delete S.prog[id]);exRate.forEach(id=>{delete S.rate[id];delete S.notes[id]});S.extra=[];S.demoGone=1}
-if(sel.has('tbr'))S.tbr=[];if(sel.has('hist'))S.log=[];if(sel.has('notas')){S.rate={};S.notes={}}if(sel.has('prog'))S.prog={};
+if(sel.has('tbr'))S.tbr=[];if(sel.has('hist'))S.log=[];if(sel.has('notas')){S.rate={};S.notes={}}if(sel.has('prog'))S.prog={};if(sel.has('fav'))S.fav={};
 rebuildWorks();save();m.classList.remove('show');render();toast('Pronto, dados apagados.')}}
 function config(){const n=S.lib.length;const kb=Object.values(S.dl).reduce((a,b)=>a+(+b||0),0);const ws=S.lib.length?S.lib:[];
 $('main').innerHTML=`<div class="hd" style="margin-bottom:16px"><h1 style="font-size:clamp(34px,4.6vw,48px)">Configurações</h1><span class="small">${online()?'● Conectado ao Google Drive':'Desconectado do Drive'}</span></div>
@@ -1193,7 +1207,7 @@ else if(a==='conn'){await token();toast('Conectado ao Drive.');render()}
 else if(a==='metaone'){const w=W(t.dataset.id);t.textContent='Buscando…';await meta(w,true);rebuildWorks();save();render()}
 else if(a==='rvol'){openVol(+t.dataset.v)}
 else if(a==='rcrop'){L().cortar=!L().cortar;saveLocal();t.classList.toggle('on',L().cortar);drawPages()}
-else if(a==='rsheet'){const sh=$('rsheet');sh.hidden=!sh.hidden;const i=$('rinfo');if(i&&U.rd)i.textContent=`Versão ${APPV} · última página desenhada em ${U.rd.ms||'—'} ms`}
+else if(a==='rsheet'){const sh=$('rsheet');sh.hidden=!sh.hidden;U.sheet=!sh.hidden;const i=$('rinfo');if(i&&U.rd)i.textContent=`Versão ${APPV} · última página desenhada em ${U.rd.ms||'—'} ms`}
 else if(a==='ctab'){U.ctab=t.dataset.v;render()}
 else if(a==='gencov'){await token();S.lib.forEach(w=>{if(w.vols)queueCovers(w.vols.slice(0,12))});toast('Gerando capas a partir dos PDFs…')}
 else if(a==='fs'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}

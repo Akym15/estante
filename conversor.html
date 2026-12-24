@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conversor PDF → CBZ · Minha estante</title>
+<style>
+:root{--bg:#171112;--card:#221a1b;--ink:#F1E6DA;--mut:#B9A899;--line:#3a2e2e;--acc:#7D1023;--ok:#5f8f5a;--warn:#b48a3c;--err:#b5473d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 18px 60px}h1{font:600 34px/1.15 Georgia,serif;margin:0 0 6px}h2{font:600 20px Georgia,serif;margin:0 0 10px}
+.small{color:var(--mut);font-size:13px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:16px}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:#2e2425;color:var(--ink);padding:8px 14px;min-height:40px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}button:disabled{opacity:.45;cursor:default}
+.lk{background:none;border:0;padding:0;min-height:0;color:#E5B9A6;text-decoration:underline;cursor:pointer}
+ul{list-style:none;padding:0;margin:0}#sub{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.fold{background:#2a2021}
+label{display:flex;gap:10px;align-items:flex-start;margin:8px 0}input[type=checkbox]{width:18px;height:18px;margin-top:2px;accent-color:var(--acc)}
+input[type=text]{width:100%;background:#120d0e;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px}
+.bar{height:6px;background:#3a2e2e;border-radius:9px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+#log li{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px;background:#1d1617}
+#log li.ok{border-left-color:var(--ok)}#log li.warn{border-left-color:var(--warn)}#log li.err{border-left-color:var(--err)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}#status{margin-top:10px}a.back{color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+<a class="back small" href="./">← Voltar para a estante</a>
+<h1>Conversor PDF → CBZ</h1>
+<p class="small">Tira as fotos de dentro de cada página do PDF <b>exatamente como estão</b>, sem recomprimir, e monta um .cbz. A qualidade fica idêntica, e a estante consegue abrir só a página que você está vendo, em vez de baixar o volume inteiro. Tudo roda no seu navegador: nada passa por outro servidor.</p>
+
+<section class="card">
+<h2>1. Conectar ao Google Drive</h2>
+<div class="row"><button class="pri" id="conn">Conectar ao Drive</button><span class="small" id="who"></span></div>
+<div id="cidbox" hidden style="margin-top:12px"><p class="small">Este aparelho ainda não tem o Client ID do Google (o mesmo usado na estante). Cole aqui:</p><div class="row"><input type="text" id="cid" placeholder="xxxx.apps.googleusercontent.com"><button id="savecid">Salvar e conectar</button></div></div>
+<p class="small" style="margin-top:10px">O Google vai pedir permissão para <b>editar</b> arquivos do Drive: ela é necessária para salvar o .cbz e guardar o PDF original.</p>
+</section>
+
+<section class="card" id="drive" hidden>
+<h2>2. Escolher a pasta</h2>
+<div class="small" id="crumb"></div>
+<ul id="sub"></ul>
+<div class="row"><button id="analyze">Analisar esta pasta</button><span class="small">Pasta atual: <b id="here"></b> (inclui as subpastas)</span></div>
+<div id="scan" hidden style="margin-top:14px">
+<p id="sum"></p>
+<label><input type="checkbox" id="test" checked><span><b>Só testar com o primeiro arquivo</b><br><span class="small">Converte um arquivo, mostra o tamanho e quanto mais rápido abriria, e não envia nem move nada. Dá para baixar o .cbz e comparar.</span></span></label>
+<label><input type="checkbox" id="move" checked><span><b>Guardar os PDFs originais em “Biblioteca - PDFs originais”</b><br><span class="small">Depois de enviar o .cbz, o PDF vai para essa pasta na raiz do seu Drive, com a mesma organização de pastas. Assim a estante não mostra o volume duplicado e você não perde o original.</span></span></label>
+<div class="row"><button class="pri" id="go" disabled>Converter</button><button id="pause" hidden>Pausar</button></div>
+<p class="small">Pode fechar e voltar depois: os arquivos já convertidos são pulados. No PC é bem mais rápido do que no celular. Arquivos acima de 1,6 GB são pulados.</p>
+</div>
+</section>
+
+<p class="small" id="status"></p>
+<ul id="log"></ul>
+
+<section class="card">
+<h2>Ou converter arquivos deste aparelho</h2>
+<p class="small">Escolha PDFs do computador ou do celular. O .cbz fica para baixar aqui mesmo (não precisa de conta Google).</p>
+<input type="file" id="lf" accept="application/pdf,.pdf" multiple>
+</section>
+</main>
+<script type="module" src="conversor.js"></script>
+</body>
+</html>
