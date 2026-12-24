@@ -95,12 +95,14 @@ function zipBlob(files){const parts=[],cd=[];let off=0;const enc=new TextEncoder
  if(off>0xFFFFFFF0)throw new Error('Arquivo grande demais (mais de 4 GB).');const cdLen=cd.reduce((s,x)=>s+x.length,0);const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cdLen,true);e.setUint32(16,off,true);
  return new Blob([...parts,...cd,new Uint8Array(e.buffer)],{type:'application/vnd.comicbook+zip'})}
 
+/* ---------- Verificação: quais páginas saem 100% idênticas ---------- */
+async function analyzePdf(u){const pdf=new PDF(u);await pdf.init();const pages=await pdf.pages();const bad=[];for(let i=0;i<pages.length;i++){let r=null;try{r=await pageJpeg(pdf,pages[i])}catch(e){}if(!r)bad.push(i+1);if(i%16===15)await sleep(0)}return{pages:pages.length,ok:pages.length-bad.length,bad}}
 /* ---------- Conversão de um PDF ---------- */
-async function convertPdf(u,onp){const pdf=new PDF(u);await pdf.init();const pages=await pdf.pages();if(!pages.length)throw new Error('PDF sem páginas.');
+async function convertPdf(u,onp,strict){const pdf=new PDF(u);await pdf.init();const pages=await pdf.pages();if(!pages.length)throw new Error('PDF sem páginas.');
  const files=[];let jpg=0,png=0,doc=null,maxW=0;const pad=String(pages.length).length<4?4:String(pages.length).length;
  for(let i=0;i<pages.length;i++){let r=null;try{r=await pageJpeg(pdf,pages[i])}catch(e){r=null}
   if(r){files.push({name:`p${String(i+1).padStart(pad,'0')}.jpg`,data:r.b});jpg++;maxW=Math.max(maxW,r.w)}
-  else{if(!doc){const lib=await pdfjs();doc=await lib.getDocument({data:u.slice(0),isEvalSupported:false,wasmUrl:new URL('./',location.href).href}).promise}
+  else{if(strict){const e=new Error('strict');e.strict=1;e.page=i+1;e.pages=pages.length;throw e}if(!doc){const lib=await pdfjs();doc=await lib.getDocument({data:u.slice(0),isEvalSupported:false,wasmUrl:new URL('./',location.href).href}).promise}
    files.push({name:`p${String(i+1).padStart(pad,'0')}.png`,data:await renderPng(doc,i+1,maxW||1600)});png++}
   onp&&onp(i+1,pages.length);if(i%8===7)await sleep(0)}
  if(doc){try{(doc.destroy||doc.loadingTask.destroy).call(doc.destroy?doc:doc.loadingTask)}catch(e){}}const blob=zipBlob(files);return{blob,pages:pages.length,jpg,png,first:files[0].data.length}}
@@ -146,13 +148,14 @@ async function browse(){const cur=st.stack[st.stack.length-1];$('crumb').innerHT
 async function analyze(){const cur=st.stack[st.stack.length-1];$('analyze').disabled=true;setStatus('Procurando PDFs…');const acc=await walkPdfs(cur.id,[],[],n=>setStatus(`Procurando PDFs… ${n} achados`));
  const base=st.stack.slice(1).map(f=>f.name);acc.forEach(f=>f.full=[...base,...f.path]);st.pdfs=acc;const d=done();const pend=acc.filter(f=>!f.hasCbz&&!d[f.id]);const tot=acc.reduce((s,f)=>s+f.size,0),tp=pend.reduce((s,f)=>s+f.size,0);
  $('scan').hidden=false;$('sum').innerHTML=`<b>${acc.length}</b> PDFs (${gbf(tot)}) · <b>${pend.length}</b> para converter (${gbf(tp)})${acc.length-pend.length?` · ${acc.length-pend.length} já convertidos`:''}`;$('analyze').disabled=false;$('go').disabled=!pend.length;setStatus(pend.length?'Pronto para converter.':'Nada para converter aqui.')}
-async function runAll(){if(st.run)return;const test=$('test').checked,move=$('move').checked;const d=done();let list2=st.pdfs.filter(f=>!f.hasCbz&&!d[f.id]);if(test)list2=list2.slice(0,1);if(!list2.length)return;
+async function runAll(){if(st.run)return;const test=$('test').checked,move=$('move').checked,strict=$('ident').checked,verify=$('verify').checked;const d=done();let list2=st.pdfs.filter(f=>verify||(!f.hasCbz&&!d[f.id]));if(test&&!verify)list2=list2.slice(0,1);if(!list2.length)return;const rep=[];
  st.run=true;st.stop=false;$('go').disabled=true;$('pause').hidden=false;let saved=0,okN=0,i=0;const T0=performance.now();
  for(const f of list2){if(st.stop)break;i++;const li=log(`<b>${esc(f.name)}</b> <span class="small">${esc(f.full.join(' / '))}</span><div class="bar"><i></i></div><span class="msg small">baixando…</span>`);const bar=li.querySelector('i'),msg=li.querySelector('.msg');
   const setp=(p,t)=>{bar.style.width=Math.round(p*100)+'%';if(t)msg.textContent=t};
   try{if(f.size>1.6e9)throw new Error('grande demais para converter neste aparelho');
    const dl=await download(f.id,f.size,g=>setp(g/f.size*.45,`baixando ${mb(g)} de ${mb(f.size)}`));
-   const r=await convertPdf(dl.u,(a,b)=>setp(.45+a/b*.2,`convertendo página ${a} de ${b}`));const out=r.blob.size;
+   if(verify){setp(.7,'conferindo as páginas…');const an=await analyzePdf(dl.u);rep.push({n:f.name,...an});setp(1,'');msg.innerHTML=an.bad.length?`${an.ok} de ${an.pages} páginas idênticas · <b>${an.bad.length} precisariam ser redesenhadas</b> (pág. ${an.bad.slice(0,12).join(', ')}${an.bad.length>12?'…':''}) → no modo 100% idêntico, este fica como PDF`:`<b>Todas as ${an.pages} páginas saem 100% idênticas</b>`;li.className=an.bad.length?'warn':'ok';continue}
+   let r;try{r=await convertPdf(dl.u,(a,b)=>setp(.45+a/b*.2,`convertendo página ${a} de ${b}`),strict)}catch(e){if(e.strict){setp(1,'');msg.innerHTML=`A página ${e.page} de ${e.pages} não é uma foto simples. Modo 100% idêntico: mantive o PDF, nada foi mudado.`;li.className='warn';continue}throw e}const out=r.blob.size;
    const speed=f.size/(dl.ms/1000);const lat=dl.ttfb;const pdfOpen=dl.ms;const cbzOpen=lat*2+r.first/speed*1000+150;
    const info=`${r.pages} páginas · ${r.jpg} fotos originais${r.png?` · ${r.png} redesenhadas em PNG`:''} · ${mb(f.size)} → ${mb(out)} (${out<=f.size?'-':'+'}${Math.abs(Math.round((1-out/f.size)*100))}%)`;
    const tinfo=`Abrir no app hoje: ~${(pdfOpen/1000).toFixed(1)} s (baixa o PDF inteiro) · em .cbz: ~${(cbzOpen/1000).toFixed(1)} s até a 1ª página (sua conexão: ${(speed/1e6).toFixed(1)} MB/s, resposta do Drive ${Math.round(lat)} ms)`;
@@ -162,6 +165,7 @@ async function runAll(){if(st.run)return;const test=$('test').checked,move=$('mo
    if(move){setp(.97,'guardando o PDF original…');const dest=await archiveFolder(f.full);await gd(`files/${f.id}?addParents=${dest}&removeParents=${f.parent}&supportsAllDrives=true&fields=id`,{method:'PATCH'})}
    markDone(f.id,{cbz:name,at:Date.now()});saved+=f.size-out;okN++;setp(1,'');msg.innerHTML=`${info}${move?'<br>PDF original guardado em “'+ARQ+'”.':''}`;li.className='ok'}
   catch(e){msg.textContent='Erro: '+e.message;li.className='err'}
+  if(verify&&rep.length){const tot=rep.length,full=rep.filter(x=>!x.bad.length).length;$('vsum').innerHTML=`<b>${full} de ${tot}</b> arquivos podem ser convertidos 100% idênticos.${tot-full?` ${tot-full} ficariam como PDF.`:''}`}
   const el=(performance.now()-T0)/1000;setStatus(`${i} de ${list2.length} · ${okN} convertidos · ${Math.round(el/60)} min`);await sleep(50)}
  st.run=false;$('pause').hidden=true;$('go').disabled=false;setStatus(st.stop?'Pausado. Toque em Converter para continuar de onde parou.':`Terminado: ${okN} de ${list2.length}${saved?` · ${saved>0?'economizou':'aumentou'} ${mb(Math.abs(saved))}`:''}. Na estante, toque em “Ler o Drive de novo”.`);if(!test&&!st.stop)analyze().catch(()=>{})}
 async function localFiles(fl){for(const file of fl){const li=log(`<b>${esc(file.name)}</b><div class="bar"><i></i></div><span class="msg small">lendo…</span>`);const bar=li.querySelector('i'),msg=li.querySelector('.msg');
@@ -173,5 +177,5 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  else if(t.dataset.fold){st.stack.push({id:t.dataset.fold,name:t.dataset.name});browse()}else if(t.dataset.crumb!=null){st.stack=st.stack.slice(0,+t.dataset.crumb+1);browse()}
  else if(t.id==='analyze')analyze().catch(er=>setStatus(er.message));else if(t.id==='go')runAll();else if(t.id==='pause'){st.stop=true;setStatus('Pausando depois deste arquivo…')}});
 $('lf').onchange=e=>localFiles([...e.target.files]);
-window.__conv={convertPdf,PDF,pageJpeg,pageContent,a85};
+window.__conv={convertPdf,PDF,pageJpeg,pageContent,a85,analyzePdf};
 if(cfg().clientId)$('who').textContent='Client ID encontrado: toque em Conectar.';

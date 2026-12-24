@@ -41,6 +41,8 @@ input[type=text]{width:100%;background:#120d0e;color:var(--ink);border:1px solid
 <div class="row"><button id="analyze">Analisar esta pasta</button><span class="small">Pasta atual: <b id="here"></b> (inclui as subpastas)</span></div>
 <div id="scan" hidden style="margin-top:14px">
 <p id="sum"></p>
+<label><input type="checkbox" id="ident" checked><span><b>Modo 100% idêntico</b><br><span class="small">Só converte se todas as páginas saírem byte por byte iguais ao PDF. Se um arquivo tiver alguma página que precisaria ser redesenhada (texto por cima da imagem, por exemplo), ele fica como PDF, sem mudança nenhuma.</span></span></label>
+<label><input type="checkbox" id="verify"><span><b>Só verificar (não converte nada)</b><br><span class="small">Baixa cada PDF, confere página por página e diz quais sairiam 100% idênticos. Não envia nem move nada.</span></span></label>
 <label><input type="checkbox" id="test" checked><span><b>Só testar com o primeiro arquivo</b><br><span class="small">Converte um arquivo, mostra o tamanho e quanto mais rápido abriria, e não envia nem move nada. Dá para baixar o .cbz e comparar.</span></span></label>
 <label><input type="checkbox" id="move" checked><span><b>Guardar os PDFs originais em “Biblioteca - PDFs originais”</b><br><span class="small">Depois de enviar o .cbz, o PDF vai para essa pasta na raiz do seu Drive, com a mesma organização de pastas. Assim a estante não mostra o volume duplicado e você não perde o original.</span></span></label>
 <div class="row"><button class="pri" id="go" disabled>Converter</button><button id="pause" hidden>Pausar</button></div>
@@ -48,7 +50,7 @@ input[type=text]{width:100%;background:#120d0e;color:var(--ink);border:1px solid
 </div>
 </section>
 
-<p class="small" id="status"></p>
+<p class="small" id="status"></p><p id="vsum"></p>
 <ul id="log"></ul>
 
 <section class="card">
