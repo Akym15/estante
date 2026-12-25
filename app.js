@@ -1,4 +1,4 @@
-const APPV='2026-12-25f';
+const APPV='2026-12-25g';
 const pdfReady=()=>Promise.race([window.__pdfReady||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
 const PDFX={wasmUrl:new URL('./',location.href).href,isEvalSupported:false};
 
@@ -673,9 +673,14 @@ let tok=null,tokExp=0;
 const gisReady=()=>new Promise((r,j)=>{let n=0;const t=()=>window.google&&google.accounts&&google.accounts.oauth2?r():(++n>75?j(new Error('gis')):setTimeout(t,200));t()});
 async function token(){if(tok&&Date.now()<tokExp-60000)return tok;if(!S.cfg.clientId){location.hash='config';throw new Error('Configure o Client ID primeiro.')}
 await gisReady();return new Promise((res,rej)=>{const tc=google.accounts.oauth2.initTokenClient({client_id:S.cfg.clientId,scope:SCOPES,
-callback:r=>{if(r.error){rej(new Error(r.error));return}const first=!tok;tok=r.access_token;tokExp=Date.now()+(+r.expires_in||3600)*1000;S.cfg.ok=1;saveLocal();res(tok);if(first)syncPull().then(()=>{applyTheme();render();packPull().finally(wantFileCovers);if(S.cfg.rootId&&(Date.now()-(S.cfg.scanned||0)>20*60000||(S.lib||[]).some(w=>w.src==='drive'&&w.top==null)))scan()})},
+callback:r=>{if(r.error){rej(new Error(r.error));return}const first=!U.logged;tok=r.access_token;tokExp=Date.now()+(+r.expires_in||3600)*1000;S.cfg.ok=1;saveLocal();tokSave();res(tok);if(first)afterLogin()},
 error_callback:e=>rej(new Error(e&&e.type==='popup_closed'?'Login cancelado.':'Não foi possível entrar no Google.'))});tc.requestAccessToken({prompt:S.cfg.ok?'':'consent'})})}
 const online=()=>tok&&Date.now()<tokExp-60000;
+/* O acesso do Google vale 1 hora: guardo neste aparelho para não pedir de novo a cada vez que o app abre */
+function tokSave(){try{localStorage.setItem('estante-tok',JSON.stringify({t:tok,e:tokExp}))}catch(e){}}
+function tokLoad(){try{const j=JSON.parse(localStorage.getItem('estante-tok')||'null');if(j&&j.t&&j.e>Date.now()+90000){tok=j.t;tokExp=j.e;return true}}catch(e){}return false}
+/* Depois de conectar: sincroniza progresso e capas; só relê o Drive inteiro se a última leitura tiver mais de 12 horas */
+function afterLogin(){if(U.logged)return;U.logged=1;syncPull().then(()=>{applyTheme();render();packPull().finally(wantFileCovers);if(S.cfg.rootId&&(!S.cfg.scanned||Date.now()-S.cfg.scanned>12*3600000||(S.lib||[]).some(w=>w.src==='drive'&&w.top==null)))scan()})}
 async function gd(path,opt={},retry){const t=await token();const r=await fetch((path.startsWith('http')?'':'https://www.googleapis.com/drive/v3/')+path,{...opt,headers:{Authorization:'Bearer '+t,...(opt.headers||{})}});
 if(r.status===401&&!retry){tok=null;return gd(path,opt,1)}if(!r.ok)throw new Error('Drive respondeu '+r.status);return r}
 async function listQ(q,extra=''){let out=[],pt='';do{const r=await gd(`files?q=${encodeURIComponent(q)}&fields=nextPageToken,files(id,name,mimeType,size,modifiedTime)&pageSize=1000&orderBy=name${extra}${pt?'&pageToken='+pt:''}`);const j=await r.json();out=out.concat(j.files||[]);pt=j.nextPageToken}while(pt);return out}
@@ -1294,6 +1299,7 @@ addEventListener('resize',()=>{clearTimeout(U.rz);U.rz=setTimeout(()=>{if(U.rd&&
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 addEventListener('online',()=>offl());addEventListener('offline',()=>offl());
 
+if(S.cfg.ok&&tokLoad())setTimeout(afterLogin,300);
 if(location.hostname==='localhost'){window.__est={tok:(t,e)=>{tok=t;tokExp=e},S,U};/* ganchos para testes automáticos */window.__app={get U(){return U},L:()=>L(),drawPages:(...a)=>drawPages(...a),reader:()=>reader(),set rd(v){U.rd=v}}}
 const rstep=()=>(U.rmode==='rtl'||U.rmode==='manga')?2:1;
 render();
