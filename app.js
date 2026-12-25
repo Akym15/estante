@@ -1,4 +1,4 @@
-const APPV='2026-12-24c';
+const APPV='2026-12-25a';
 const pdfReady=()=>Promise.race([window.__pdfReady||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
 const PDFX={wasmUrl:new URL('./',location.href).href,isEvalSupported:false};
 
@@ -984,7 +984,7 @@ function imgDoc(ents){const cache=new Map();
 const load=i=>{if(cache.has(i)){const v=cache.get(i);cache.delete(i);cache.set(i,v);return v}const p=ents[i].get().then(d=>createImageBitmap(new Blob([d])));cache.set(i,p);p.catch(()=>cache.delete(i));
  while(cache.size>12){const k=cache.keys().next().value;const o=cache.get(k);cache.delete(k);setTimeout(()=>o.then(b=>b.close&&b.close()).catch(()=>{}),4000)}return p};
 return{numPages:ents.length,async getPage(n){const b=await load(n-1);const W=b.width,H=b.height;return{getViewport:({scale})=>({width:W*scale,height:H*scale,scale}),cleanup(){},
- render:({canvasContext:x,viewport:vp})=>({promise:(async()=>{let bb=await load(n-1);if(!bb.width){cache.delete(n-1);bb=await load(n-1)}x.imageSmoothingQuality='high';x.drawImage(bb,0,0,vp.width,vp.height)})()})}},
+ render:({canvasContext:x,viewport:vp})=>({promise:(async()=>{let bb=await load(n-1);if(!bb.width){cache.delete(n-1);bb=await load(n-1)}x.imageSmoothingQuality='high';x.fillStyle='#fff';x.fillRect(0,0,vp.width,vp.height);x.drawImage(bb,0,0,vp.width,vp.height)})()})}},
  destroy(){cache.forEach(p=>p.then(b=>b.close&&b.close()).catch(()=>{}));cache.clear()}}}
 /* RAR comprimido: usa o UnRAR oficial compilado para o navegador (unrar.mjs + unrar.wasm, carregados só quando precisa) */
 let unrP=null;const unrarLib=()=>unrP||(unrP=Promise.all([import('./unrar.mjs'),fetch('unrar.wasm').then(r=>{if(!r.ok)throw new Error('unrar');return r.arrayBuffer()})]).then(([m,w])=>({m,w})).catch(e=>{unrP=null;throw new Error('Não consegui carregar o leitor de .cbr. Abra o app com internet uma vez.')}));

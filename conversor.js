@@ -73,9 +73,30 @@ async function pageJpeg(pdf,pg){if(((await pdf.get(pg.rot))||0)%360!==0)return n
  let res=await pdf.get(pg.res);if(!res)return null;let xo=await pdf.get(res.XObject);if(!xo)return null;let im=await pdf.get(xo[dos[0][1]]);if(!im||!im.__s)return null;
  for(let depth=0;depth<3&&im.Subtype&&im.Subtype.n==='Form';depth++){let fc;try{fc=td.decode(await pdf.decode(im.__s))}catch(e){return null}if(/(\)|>|\])\s*(Tj|TJ|'|")/.test(fc))return null;const fd=[...fc.matchAll(/\/([^\s\/\[\]<>()]+)\s*Do\b/g)];if(fd.length!==1)return null;
   const fr=(await pdf.get(im.Resources))||res;const fx=await pdf.get(fr.XObject);if(!fx)return null;im=await pdf.get(fx[fd[0][1]]);if(!im||!im.__s)return null}
- if(!im.Subtype||im.Subtype.n!=='Image'||im.SMask||im.Mask||im.Decode||im.ImageMask)return null;let f=await pdf.get(im.Filter);if(!Array.isArray(f))f=f?[f]:[];const fn=f.map(x=>x&&x.n);const last=fn[fn.length-1];if(last!=='DCTDecode'&&last!=='DCT')return null;if(fn.slice(0,-1).some(n=>!['ASCII85Decode','A85','ASCIIHexDecode','AHx'].includes(n)))return null;
+ if(!im.Subtype||im.Subtype.n!=='Image'||im.Mask||im.Decode||im.ImageMask)return null;let f=await pdf.get(im.Filter);if(!Array.isArray(f))f=f?[f]:[];const fn=f.map(x=>x&&x.n);const last=fn[fn.length-1];const isFlate=fn.length===1&&(last==='FlateDecode'||last==='Fl');if(im.SMask&&!isFlate)return null;if(last!=='DCTDecode'&&last!=='DCT'&&!isFlate)return null;if(!isFlate&&fn.slice(0,-1).some(n=>!['ASCII85Decode','A85','ASCIIHexDecode','AHx'].includes(n)))return null;
  const box=(await pdf.get(pg.crop))||(await pdf.get(pg.box));if(Array.isArray(box)&&box.length===4){const bw=Math.abs(box[2]-box[0]),bh=Math.abs(box[3]-box[1]);const ri=im.Width/im.Height,rb=bw/bh;if(Math.abs(ri-rb)/rb>0.06)return null}
- let b=pdf.raw(im.__s);for(const n of fn.slice(0,-1))b=(n==='ASCII85Decode'||n==='A85')?a85(b):ahx(b);if(b[0]!==0xFF||b[1]!==0xD8)return null;return{b,w:im.Width,h:im.Height}}
+ if(isFlate){const png=await flatePng(pdf,im);return png?{b:png,w:im.Width,h:im.Height,ext:'png'}:null}
+ let b=pdf.raw(im.__s);for(const n of fn.slice(0,-1))b=(n==='ASCII85Decode'||n==='A85')?a85(b):ahx(b);if(b[0]!==0xFF||b[1]!==0xD8)return null;return{b,w:im.Width,h:im.Height,ext:'jpg'}}
+/* Imagem sem perda (Flate) → PNG com exatamente os mesmos pixels */
+async function deflate(b){const cs=new CompressionStream('deflate');const w=cs.writable.getWriter();w.write(b);w.close();const parts=[];let n=0;const r=cs.readable.getReader();for(;;){const{done,value}=await r.read();if(done)break;parts.push(value);n+=value.length}const o=new Uint8Array(n);let k=0;for(const x of parts){o.set(x,k);k+=x.length}return o}
+function chunk(type,data){const t=new TextEncoder().encode(type);const out=new Uint8Array(12+data.length);const dv=new DataView(out.buffer);dv.setUint32(0,data.length);out.set(t,4);out.set(data,8);const c=new Uint8Array(4+data.length);c.set(t,0);c.set(data,4);dv.setUint32(8+data.length,crc32(c));return out}
+async function flatePng(pdf,im){const W=im.Width,H=im.Height,bpc=im.BitsPerComponent||8;let cs=await pdf.get(im.ColorSpace);let ct=null,nc=1,plte=null;
+ const csName=c=>c&&c.n?c.n:null;
+ if(Array.isArray(cs)&&cs[0]&&cs[0].n==='ICCBased'){const st=await pdf.get(cs[1]);const N=st&&st.N;cs=N===1?{n:'DeviceGray'}:N===3?{n:'DeviceRGB'}:null}
+ if(csName(cs)==='DeviceGray'||csName(cs)==='CalGray'){ct=0;nc=1}else if(csName(cs)==='DeviceRGB'||csName(cs)==='CalRGB'){ct=2;nc=3;if(bpc!==8&&bpc!==16)return null}
+ else if(Array.isArray(cs)&&cs[0]&&(cs[0].n==='Indexed'||cs[0].n==='I')){let base=await pdf.get(cs[1]);if(Array.isArray(base)&&base[0]&&base[0].n==='ICCBased'){const st=await pdf.get(base[1]);base=st&&st.N===3?{n:'DeviceRGB'}:null}if(!base||base.n!=='DeviceRGB')return null;const hival=cs[2];const lk=await pdf.get(cs[3]);if(!lk||!lk.__s)return null;const L=await pdf.decode(lk.__s);if(L.length<(hival+1)*3)return null;plte=L.subarray(0,(hival+1)*3);ct=3;nc=1}
+ else return null;
+ if(![1,2,4,8,16].includes(bpc))return null;const pr=await pdf.get(im.DecodeParms);const row=Math.ceil(W*nc*bpc/8);let idat;
+ if(im.SMask){if(bpc!==8||ct===3)return null;const sm=await pdf.get(im.SMask);if(!sm||!sm.__s||sm.Width!==W||sm.Height!==H||(sm.BitsPerComponent||8)!==8||sm.Decode||sm.Matte)return null;let sf=await pdf.get(sm.Filter);if(Array.isArray(sf))sf=sf.length===1?sf[0]:null;if(!sf||(sf.n!=='FlateDecode'&&sf.n!=='Fl'))return null;const sp=await pdf.get(sm.DecodeParms);if(sp&&sp.Predictor>1)return null;if(pr&&pr.Predictor>1)return null;
+  const col=await inflate(pdf.raw(im.__s)),al=await inflate(pdf.raw(sm.__s));if(col.length<H*row||al.length<H*W)return null;const np=nc+1,r2=W*np;const fl=new Uint8Array(H*(r2+1));
+  for(let y=0;y<H;y++){const o=y*(r2+1);fl[o]=0;for(let x=0;x<W;x++){const d=o+1+x*np,sI=y*row+x*nc;for(let c=0;c<nc;c++)fl[d+c]=col[sI+c];fl[d+nc]=al[y*W+x]}}
+  idat=await deflate(fl);ct=ct===0?4:6}
+ else 
+ if(idat){}else if(pr&&pr.Predictor>=10){if((pr.Columns||1)!==W||(pr.Colors||1)!==nc||(pr.BitsPerComponent||8)!==bpc)return null;const raw=await inflate(pdf.raw(im.__s));if(raw.length<H*(row+1))return null;idat=pdf.raw(im.__s)}
+ else if(pr&&pr.Predictor>1)return null;
+ else{const raw=await inflate(pdf.raw(im.__s));if(raw.length<H*row)return null;const fl=new Uint8Array(H*(row+1));for(let y=0;y<H;y++){fl[y*(row+1)]=0;fl.set(raw.subarray(y*row,(y+1)*row),y*(row+1)+1)}idat=await deflate(fl)}
+ const ih=new Uint8Array(13);const dv=new DataView(ih.buffer);dv.setUint32(0,W);dv.setUint32(4,H);ih[8]=bpc;ih[9]=ct;ih[10]=0;ih[11]=0;ih[12]=0;
+ const parts=[new Uint8Array([137,80,78,71,13,10,26,10]),chunk('IHDR',ih)];if(plte)parts.push(chunk('PLTE',plte));parts.push(chunk('IDAT',idat),chunk('IEND',new Uint8Array(0)));const n=parts.reduce((a,x)=>a+x.length,0);const out=new Uint8Array(n);let k=0;for(const x of parts){out.set(x,k);k+=x.length}return out}
 
 function a85(b){const out=[];let t=0,n=0;let i=0;if(b[0]===60&&b[1]===126)i=2;for(;i<b.length;i++){const c=b[i];if(c===126)break;if(WS.has(c))continue;if(c===122&&n===0){out.push(0,0,0,0);continue}t=t*85+(c-33);n++;if(n===5){out.push(t>>>24&255,t>>>16&255,t>>>8&255,t&255);t=0;n=0}}
  if(n>1){for(let k=n;k<5;k++)t=t*85+84;const bytes=[t>>>24&255,t>>>16&255,t>>>8&255,t&255];out.push(...bytes.slice(0,n-1))}return new Uint8Array(out)}
@@ -96,16 +117,16 @@ function zipBlob(files){const parts=[],cd=[];let off=0;const enc=new TextEncoder
  return new Blob([...parts,...cd,new Uint8Array(e.buffer)],{type:'application/vnd.comicbook+zip'})}
 
 /* ---------- Verificação: quais páginas saem 100% idênticas ---------- */
-async function analyzePdf(u){const pdf=new PDF(u);await pdf.init();const pages=await pdf.pages();const bad=[];for(let i=0;i<pages.length;i++){let r=null;try{r=await pageJpeg(pdf,pages[i])}catch(e){}if(!r)bad.push(i+1);if(i%16===15)await sleep(0)}return{pages:pages.length,ok:pages.length-bad.length,bad}}
+async function analyzePdf(u){const pdf=new PDF(u);await pdf.init();const pages=await pdf.pages();const bad=[];let png=0;for(let i=0;i<pages.length;i++){let r=null;try{r=await pageJpeg(pdf,pages[i])}catch(e){}if(!r)bad.push(i+1);else if(r.ext==='png')png++;if(i%16===15)await sleep(0)}return{pages:pages.length,ok:pages.length-bad.length,bad,png}}
 /* ---------- Conversão de um PDF ---------- */
 async function convertPdf(u,onp,strict){const pdf=new PDF(u);await pdf.init();const pages=await pdf.pages();if(!pages.length)throw new Error('PDF sem páginas.');
- const files=[];let jpg=0,png=0,doc=null,maxW=0;const pad=String(pages.length).length<4?4:String(pages.length).length;
+ const files=[];let jpg=0,png=0,pngL=0,doc=null,maxW=0;const pad=String(pages.length).length<4?4:String(pages.length).length;
  for(let i=0;i<pages.length;i++){let r=null;try{r=await pageJpeg(pdf,pages[i])}catch(e){r=null}
-  if(r){files.push({name:`p${String(i+1).padStart(pad,'0')}.jpg`,data:r.b});jpg++;maxW=Math.max(maxW,r.w)}
+  if(r){files.push({name:`p${String(i+1).padStart(pad,'0')}.${r.ext||'jpg'}`,data:r.b});if(r.ext==='png')pngL++;else jpg++;maxW=Math.max(maxW,r.w)}
   else{if(strict){const e=new Error('strict');e.strict=1;e.page=i+1;e.pages=pages.length;throw e}if(!doc){const lib=await pdfjs();doc=await lib.getDocument({data:u.slice(0),isEvalSupported:false,wasmUrl:new URL('./',location.href).href}).promise}
    files.push({name:`p${String(i+1).padStart(pad,'0')}.png`,data:await renderPng(doc,i+1,maxW||1600)});png++}
   onp&&onp(i+1,pages.length);if(i%8===7)await sleep(0)}
- if(doc){try{(doc.destroy||doc.loadingTask.destroy).call(doc.destroy?doc:doc.loadingTask)}catch(e){}}const blob=zipBlob(files);return{blob,pages:pages.length,jpg,png,first:files[0].data.length}}
+ if(doc){try{(doc.destroy||doc.loadingTask.destroy).call(doc.destroy?doc:doc.loadingTask)}catch(e){}}const blob=zipBlob(files);return{blob,pages:pages.length,jpg:jpg+pngL,jpgO:jpg,pngL,png,first:files[0].data.length}}
 
 /* ---------- Google Drive ---------- */
 const SCOPE='https://www.googleapis.com/auth/drive';let tok=null,tokExp=0;
@@ -154,7 +175,7 @@ async function runAll(){if(st.run)return;const test=$('test').checked,move=$('mo
   const setp=(p,t)=>{bar.style.width=Math.round(p*100)+'%';if(t)msg.textContent=t};
   try{if(f.size>1.6e9)throw new Error('grande demais para converter neste aparelho');
    const dl=await download(f.id,f.size,g=>setp(g/f.size*.45,`baixando ${mb(g)} de ${mb(f.size)}`));
-   if(verify){setp(.7,'conferindo as páginas…');const an=await analyzePdf(dl.u);rep.push({n:f.name,...an});setStatus(`Verificando ${i} de ${list2.length}…`);setp(1,'');msg.innerHTML=an.bad.length?`${an.ok} de ${an.pages} páginas idênticas · <b>${an.bad.length} precisariam ser redesenhadas</b> (pág. ${an.bad.slice(0,12).join(', ')}${an.bad.length>12?'…':''}) → no modo 100% idêntico, este fica como PDF`:`<b>Todas as ${an.pages} páginas saem 100% idênticas</b>`;li.className=an.bad.length?'warn':'ok';continue}
+   if(verify){setp(.7,'conferindo as páginas…');const an=await analyzePdf(dl.u);rep.push({n:f.name,...an});setStatus(`Verificando ${i} de ${list2.length}…`);setp(1,'');msg.innerHTML=an.bad.length?`${an.ok} de ${an.pages} páginas idênticas · <b>${an.bad.length} precisariam ser redesenhadas</b> (pág. ${an.bad.slice(0,12).join(', ')}${an.bad.length>12?'…':''}) → no modo 100% idêntico, este fica como PDF`:`<b>Todas as ${an.pages} páginas saem 100% idênticas</b>${an.png?` (${an.png} delas como PNG com os mesmos pixels)`:''}`;li.className=an.bad.length?'warn':'ok';continue}
    let r;try{r=await convertPdf(dl.u,(a,b)=>setp(.45+a/b*.2,`convertendo página ${a} de ${b}`),strict)}catch(e){if(e.strict){setp(1,'');msg.innerHTML=`A página ${e.page} de ${e.pages} não é uma foto simples. Modo 100% idêntico: mantive o PDF, nada foi mudado.`;li.className='warn';continue}throw e}const out=r.blob.size;
    const speed=f.size/(dl.ms/1000);const lat=dl.ttfb;const pdfOpen=dl.ms;const cbzOpen=lat*2+r.first/speed*1000+150;
    const info=`${r.pages} páginas · ${r.jpg} fotos originais${r.png?` · ${r.png} redesenhadas em PNG`:''} · ${mb(f.size)} → ${mb(out)} (${out<=f.size?'-':'+'}${Math.abs(Math.round((1-out/f.size)*100))}%)`;
