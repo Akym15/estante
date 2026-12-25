@@ -361,6 +361,10 @@ def main():
             err += 1
             print(f"ERRO  {label}: {e}", flush=True)
     print(f"Fim da rodada: {ok} convertidos, {kept} mantidos como PDF, {err} erros.", flush=True)
+    left = len(todo) - ok - kept
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+            fh.write(f"left={left if (ok or kept) else 0}\n")
 
 
 if __name__ == "__main__":
