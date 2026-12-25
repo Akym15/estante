@@ -142,12 +142,17 @@ const FOLDER='application/vnd.google-apps.folder';
 async function walkPdfs(id,path,acc,onp){const items=await list(`'${id}' in parents and trashed=false`);const names=new Set(items.map(x=>x.name.toLowerCase()));
  for(const f of items){if(f.mimeType===FOLDER){await walkPdfs(f.id,[...path,f.name],acc,onp)}else if(/\.pdf$/i.test(f.name)){acc.push({...f,size:+f.size||0,path,parent:id,hasCbz:names.has(f.name.replace(/(\.pdf)+$/i,'').toLowerCase()+'.cbz')})}}
  onp&&onp(acc.length);return acc}
-async function download(id,size,onp){const t0=performance.now();const r=await gd(`files/${id}?alt=media`);const ttfb=performance.now()-t0;const rd=r.body.getReader();let u=new Uint8Array(size||1<<20);let got=0;
- for(;;){const{done,value}=await rd.read();if(done)break;if(got+value.length>u.length){const n=new Uint8Array(Math.max(u.length*2,got+value.length));n.set(u.subarray(0,got));u=n}u.set(value,got);got+=value.length;onp&&onp(got)}
- return{u:u.subarray(0,got),ttfb,ms:performance.now()-t0}}
+async function download(id,size,onp){const t0=performance.now();let ttfb=0,u=new Uint8Array(size||1<<20),got=0;
+ for(let att=0;att<8;att++){const ac=new AbortController();let last=Date.now();const wd=setInterval(()=>{if(Date.now()-last>45000)ac.abort()},5000);
+  try{const t=await token();const r=await fetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`,{headers:{Authorization:'Bearer '+t,...(got?{Range:`bytes=${got}-`}:{})},signal:ac.signal});
+   if(r.status===401){tok=null;continue}if(!r.ok&&r.status!==206)throw new Error('Drive '+r.status);if(!ttfb)ttfb=performance.now()-t0;
+   const rd=r.body.getReader();for(;;){const{done,value}=await rd.read();if(done)break;last=Date.now();if(got+value.length>u.length){const n=new Uint8Array(Math.max(u.length*2,got+value.length));n.set(u.subarray(0,got));u=n}u.set(value,got);got+=value.length;onp&&onp(got)}
+   clearInterval(wd);if(!size||got>=size)return{u:u.subarray(0,got),ttfb,ms:performance.now()-t0}}
+  catch(e){clearInterval(wd);if(att===7)throw e;await sleep(2000*(att+1))}}
+ throw new Error('download incompleto')}
 async function upload(blob,name,parent,onp){const r=await gd('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true&fields=id',{method:'POST',headers:{'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':'application/vnd.comicbook+zip','X-Upload-Content-Length':String(blob.size)},body:JSON.stringify({name,parents:[parent],mimeType:'application/vnd.comicbook+zip'})});
  const loc=r.headers.get('Location');if(!loc)throw new Error('O Drive não aceitou o envio.');const CH=16*1024*1024;let off=0;
- while(off<blob.size){const end=Math.min(blob.size,off+CH);let rr;for(let n=0;;n++){try{rr=await fetch(loc,{method:'PUT',headers:{'Content-Range':`bytes ${off}-${end-1}/${blob.size}`},body:blob.slice(off,end)});if(rr.status>=500&&n<5){await sleep(1500*(n+1));continue}break}catch(e){if(n<5){await sleep(1500*(n+1));continue}throw e}}
+ while(off<blob.size){const end=Math.min(blob.size,off+CH);let rr;for(let n=0;;n++){const ac=new AbortController();const to=setTimeout(()=>ac.abort(),180000);try{rr=await fetch(loc,{method:'PUT',headers:{'Content-Range':`bytes ${off}-${end-1}/${blob.size}`},body:blob.slice(off,end),signal:ac.signal});clearTimeout(to);if(rr.status>=500&&n<7){await sleep(1500*(n+1));continue}break}catch(e){clearTimeout(to);if(n<7){await sleep(1500*(n+1));try{const q=await fetch(loc,{method:'PUT',headers:{'Content-Range':`bytes */${blob.size}`}});if(q.status===200||q.status===201){onp&&onp(blob.size);return(await q.json()).id}if(q.status===308){const g=q.headers.get('Range');off=g?+g.split('-')[1]+1:0}}catch(e2){}continue}throw e}}
   if(rr.status===200||rr.status===201){onp&&onp(blob.size);return(await rr.json()).id}if(rr.status!==308)throw new Error('Falha no envio ('+rr.status+')');const rg=rr.headers.get('Range');off=rg?+rg.split('-')[1]+1:end;onp&&onp(off)}
  throw new Error('Envio incompleto')}
 const folderCache=new Map();
