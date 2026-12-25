@@ -141,8 +141,17 @@ def page_image(page):
     im = xo
     if im is None or im.get("/Subtype") != "/Image":
         return None
-    if "/Mask" in im or "/Decode" in im or bool(im.get("/ImageMask", False)):
+    if "/Decode" in im or bool(im.get("/ImageMask", False)):
         return None
+    if "/Mask" in im:
+        mk = im.Mask
+        cs0 = im.get("/ColorSpace")
+        f0 = im.get("/Filter")
+        fl0 = [str(x) for x in f0] if isinstance(f0, pikepdf.Array) else [str(f0)]
+        if not (isinstance(mk, pikepdf.Array) and len(mk) == 2 and int(mk[0]) == int(mk[1])
+                and isinstance(cs0, pikepdf.Array) and str(cs0[0]) in ("/Indexed", "/I")
+                and fl0 in (["/FlateDecode"], ["/Fl"])):
+            return None
     filt = im.get("/Filter")
     fl = [str(x) for x in filt] if isinstance(filt, pikepdf.Array) else ([str(filt)] if filt is not None else [])
     W, H = int(im.Width), int(im.Height)
@@ -205,6 +214,12 @@ def flate_png(im, W, H, bpc):
         if len(L) < (hival + 1) * 3:
             return None
         plte = L[:(hival + 1) * 3]; ct, nc = 3, 1
+        if "/Mask" in im:
+            # cor marcada como transparente: no PDF ela mostra o branco da folha
+            k = int(im.Mask[0])
+            if not 0 <= k <= hival:
+                return None
+            plte = plte[:k * 3] + b"\xff\xff\xff" + plte[k * 3 + 3:]
     elif str(cs) in ("/DeviceGray", "/CalGray"):
         ct, nc = 0, 1
     elif str(cs) in ("/DeviceRGB", "/CalRGB"):
