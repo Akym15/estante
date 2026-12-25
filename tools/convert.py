@@ -18,6 +18,8 @@ BUDGET = float(os.environ.get("BUDGET_MIN", "320")) * 60
 ALLOW_COVER = os.environ.get("ALLOW_COVER", "1") == "1"
 DRY_RUN = os.environ.get("DRY_RUN", "") == "1"      # só testa: baixa e converte, não envia nem move nada
 MAX_FILES = int(os.environ.get("MAX_FILES", "0") or 0)
+# arquivos que o Levi autorizou redesenhar (texto dos balões em vetor): só as páginas que não saem idênticas, com o dobro da resolução da imagem
+REDRAW_IDS = set(x.strip() for x in os.environ.get("REDRAW_IDS", "").split(",") if x.strip())
 T0 = time.time()
 
 
@@ -283,12 +285,12 @@ def flate_png(im, W, H, bpc):
     return out + _chunk(b"IDAT", zlib.compress(rows, 9)) + _chunk(b"IEND", b"")
 
 
-def render_png(pdf_bytes, index, want_w):
+def render_png(pdf_bytes, index, want_w, max_scale=3.0):
     import pypdfium2 as pdfium
     doc = pdfium.PdfDocument(pdf_bytes)
     page = doc[index]
     w, h = page.get_size()
-    scale = min(3.0, max(1.0, (want_w or 1600) / w))
+    scale = min(max_scale, max(1.0, (want_w or 1600) / w))
     bmp = page.render(scale=scale, fill_color=(255, 255, 255, 255))
     pil = bmp.to_pil()
     buf = io.BytesIO()
@@ -297,7 +299,24 @@ def render_png(pdf_bytes, index, want_w):
     return buf.getvalue()
 
 
-def convert_pdf(pdf_bytes, allow_cover=True):
+def page_image_width(pg):
+    best = 0
+    def walk(res, d=0):
+        nonlocal best
+        xo = res.get("/XObject") if res is not None else None
+        if xo is None or d > 3:
+            return
+        for k in xo.keys():
+            v = xo[k]
+            if v.get("/Subtype") == "/Image":
+                best = max(best, int(v.Width))
+            elif v.get("/Subtype") == "/Form":
+                walk(v.get("/Resources"), d + 1)
+    walk(inherited(pg.obj, "/Resources"))
+    return best
+
+
+def convert_pdf(pdf_bytes, allow_cover=True, redraw2x=False):
     pdf = pikepdf.open(io.BytesIO(pdf_bytes))
     pages = list(pdf.pages)
     if not pages:
@@ -318,6 +337,12 @@ def convert_pdf(pdf_bytes, allow_cover=True):
         maxw = max(maxw, w)
         stats[ext] += 1
         files.append((f"p{str(i + 1).zfill(pad)}.{ext}", data))
+    if bad and redraw2x:
+        for b in bad:
+            iw = page_image_width(pages[b]) or maxw or 1600
+            files[b] = (f"p{str(b + 1).zfill(pad)}.png", render_png(pdf_bytes, b, iw * 2, max_scale=8.0))
+        stats["redesenhadas"] = len(bad)
+        bad = []
     if bad:
         if allow_cover and bad == [0]:
             files[0] = (f"p{'1'.zfill(pad)}.png", render_png(pdf_bytes, 0, maxw or 1600))
@@ -428,7 +453,7 @@ def main():
         nome = ROOT_NAMES.get(root, "Pasta")
         lst = gas("list", root=root)["files"]
         pend = [f for f in lst if not f["hasCbz"]]
-        old_kept = [f for f in pend if f.get("kept") and f["kept"].startswith(CONV_VERSION + "|")]
+        old_kept = [f for f in pend if f.get("kept") and f["kept"].startswith(CONV_VERSION + "|") and f["id"] not in REDRAW_IDS]
         todo = [f for f in pend if f not in old_kept]
         if MAX_FILES:
             todo = todo[:MAX_FILES]
@@ -447,7 +472,7 @@ def main():
             try:
                 data = download(f["id"], int(f["size"]))
                 try:
-                    blob, s2 = convert_pdf(data, ALLOW_COVER)
+                    blob, s2 = convert_pdf(data, ALLOW_COVER, f["id"] in REDRAW_IDS)
                 except Strict as e:
                     kept += 1
                     new_kept.append(f["name"])
@@ -455,14 +480,14 @@ def main():
                     if not DRY_RUN:
                         gas("mark", id=f["id"], note=(CONV_VERSION + "|" + str(e))[:200])
                     continue
-                if len(blob) > int(f["size"]) * 1.4:
+                if len(blob) > int(f["size"]) * 1.4 and f["id"] not in REDRAW_IDS:
                     kept += 1
                     new_kept.append(f["name"])
                     print(f"MANTIDO COMO PDF  {label}: o .cbz ficaria bem maior", flush=True)
                     if not DRY_RUN:
                         gas("mark", id=f["id"], note=CONV_VERSION + "|cbz maior")
                     continue
-                info = f"{s2['pages']} pág. ({s2['jpg']} JPEG idênticas, {s2['png']} PNG mesmos pixels{', capa redesenhada' if s2['capa'] else ''})"
+                info = f"{s2['pages']} pág. ({s2['jpg']} JPEG idênticas, {s2['png']} PNG mesmos pixels{', capa redesenhada' if s2['capa'] else ''}{(', %d redesenhadas em 2x' % s2['redesenhadas']) if s2.get('redesenhadas') else ''})"
                 if DRY_RUN:
                     ok += 1
                     print(f"TESTE OK  {label}: {info} · {len(blob)} bytes · nada enviado", flush=True)

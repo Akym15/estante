@@ -51,6 +51,7 @@ jobs:
           ALLOW_COVER: '1'
           DRY_RUN: ${{ github.event.inputs.dry_run || '0' }}
           MAX_FILES: ${{ github.event.inputs.max_files || '0' }}
+          REDRAW_IDS: '1O8j-ZvuQ_32gHntZYnf1sodVQpDIjiQB,1txRGL2pS4V3zL4K_zukFikJDdWe6JCuO,11-x3X4Njip6ShgepEtugi3OxUEQpuiYq,1VrDXWdcXppNkqpQSWRP5vrDI4gXs4-wM'
         run: python tools/convert.py
       - name: Continuar na próxima rodada se ainda faltar
         if: steps.cfg.outputs.skip != '1' && steps.conv.outputs.left != '0' && steps.conv.outputs.left != ''
