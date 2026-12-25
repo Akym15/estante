@@ -322,7 +322,7 @@ def gas(a, **kw):
                 return j
             raise RuntimeError(j.get("err") or "erro")
         except Exception as e:
-            if n == 5:
+            if n == 5 or "fora da Biblioteca" in str(e):
                 raise
             print(f"  tentando de novo ({a}): {e}", flush=True)
             time.sleep(5 * (n + 1))
@@ -407,6 +407,9 @@ def main():
             ok += 1
             print(f"OK  {label}: {st['pages']} pág. ({st['jpg']} JPEG idênticas, {st['png']} PNG mesmos pixels{', capa redesenhada' if st['capa'] else ''})", flush=True)
         except Exception as e:
+            if "fora da Biblioteca" in str(e):
+                print(f"PULADO  {label}: o arquivo saiu da pasta durante a rodada", flush=True)
+                continue
             err += 1
             print(f"ERRO  {label}: {e}", flush=True)
     print(f"Fim da rodada: {ok} convertidos, {kept} mantidos como PDF, {err} erros.", flush=True)
