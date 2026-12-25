@@ -133,7 +133,11 @@ def page_image(page):
     if box is not None and len(box) == 4:
         bw, bh = abs(float(box[2]) - float(box[0])), abs(float(box[3]) - float(box[1]))
         if bh and abs(W / H - bw / bh) / (bw / bh) > 0.06:
-            return None
+            # imagem menor que a página (ex.: página dupla deitada com faixas brancas): aceita se não estiver distorcida
+            cms = [[float(x) for x in o_] for o_, op in pikepdf.parse_content_stream(page) if str(op) == "cm"]
+            sc = [m for m in cms if m[1] == 0 and m[2] == 0 and abs(m[0]) > 1 and abs(m[3]) > 1]
+            if len(sc) != 1 or abs(abs(sc[0][0] / sc[0][3]) - W / H) / (W / H) > 0.01:
+                return None
     if fl and fl[-1] in ("/DCTDecode", "/DCT") and all(f in ("/ASCII85Decode", "/A85", "/ASCIIHexDecode", "/AHx") for f in fl[:-1]):
         if "/SMask" in im:
             return None
