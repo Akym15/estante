@@ -8,7 +8,7 @@ Regras (iguais às do conversor.html):
 O acesso ao Drive passa pelo script "Conversor da Biblioteca" na conta Google do Levi,
 que confere a assinatura do GitHub (OIDC) e só mexe dentro da pasta Biblioteca.
 """
-import io, os, sys, time, json, zipfile, base64
+import io, zlib, os, sys, time, json, zipfile, base64
 import requests, pikepdf
 from PIL import Image
 
@@ -111,10 +111,12 @@ def page_image(page):
         xo = single_draw(page, res)
     except Exception:
         return None
+    owners = [page]
     for _ in range(3):
         if xo is None:
             return None
         if xo.get("/Subtype") == "/Form":
+            owners.append(xo)
             try:
                 xo = single_draw(xo, xo.get("/Resources") or res)
             except Exception:
@@ -134,16 +136,16 @@ def page_image(page):
         bw, bh = abs(float(box[2]) - float(box[0])), abs(float(box[3]) - float(box[1]))
         if bh and abs(W / H - bw / bh) / (bw / bh) > 0.06:
             # imagem menor que a página (ex.: página dupla deitada com faixas brancas): aceita se não estiver distorcida
-            cms = [[float(x) for x in o_] for o_, op in pikepdf.parse_content_stream(page) if str(op) == "cm"]
+            cms = [[float(x) for x in o_] for ow in owners for o_, op in pikepdf.parse_content_stream(ow) if str(op) == "cm"]
             sc = [m for m in cms if m[1] == 0 and m[2] == 0 and abs(m[0]) > 1 and abs(m[3]) > 1]
             if len(sc) != 1 or abs(abs(sc[0][0] / sc[0][3]) - W / H) / (W / H) > 0.01:
                 return None
-    if fl and fl[-1] in ("/DCTDecode", "/DCT") and all(f in ("/ASCII85Decode", "/A85", "/ASCIIHexDecode", "/AHx") for f in fl[:-1]):
+    if fl and fl[-1] in ("/DCTDecode", "/DCT") and all(f in ("/ASCII85Decode", "/A85", "/ASCIIHexDecode", "/AHx", "/FlateDecode", "/Fl") for f in fl[:-1]):
         if "/SMask" in im:
             return None
         data = im.read_raw_bytes()
         for f in fl[:-1]:
-            data = a85(data) if f in ("/ASCII85Decode", "/A85") else ahx(data)
+            data = a85(data) if f in ("/ASCII85Decode", "/A85") else zlib.decompress(data) if f in ("/FlateDecode", "/Fl") else ahx(data)
         if data[:2] != b"\xff\xd8":
             return None
         return data, "jpg", W
