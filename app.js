@@ -1,4 +1,4 @@
-const APPV='2026-12-25d';
+const APPV='2026-12-25e';
 const pdfReady=()=>Promise.race([window.__pdfReady||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
 const PDFX={wasmUrl:new URL('./',location.href).href,isEvalSupported:false};
 
@@ -149,7 +149,7 @@ $('main').innerHTML=`<button data-act="cback" style="margin-bottom:16px">← Bib
 const backBtn=()=>`<button data-act="back" style="margin-bottom:16px">← ${U.coll?esc(U.coll):'Biblioteca'}</button>`;
 /* Box premium da série: imagem horizontal (banner do AniList) ou as capas dos volumes lado a lado */
 function boxHtml(w,bw){const p=S.prog[w.id];const vs=w.vols?vlist(w):[];const tot=w.cap?(w.vm?volGroups(w).length:vs.length):w.n;
-const read=p?Math.min(tot,w.cap?(w.vm?volGroups(w).filter(g=>g.chs.every(c=>c<=p.read)).length:0):(vs.filter(v=>v<=p.read).length)):0;
+const ds=doneSet(w);const read=p?Math.min(tot,w.cap?(w.vm?volGroups(w).filter(g=>g.chs.every(c=>ds.has(c))).length:0):(vs.filter(v=>ds.has(v)).length)):0;
 const pct=tot?Math.round(read/tot*100):0;const url=u=>String(u).replace(/['\\)"]/g,'');let art='';
 const own=(S.bxImg||{})['w:'+w.id];const bi=BXART[norm0(w.t)];if(own||bi||w.banner)art=`<span class="bx-art" style="background-image:url('${url(own||bi||w.banner)}')"></span>`;
 else{const picks=[];const src=w.cap&&w.vm?volGroups(w).map(g=>g.chs[0]):vs;const step=Math.max(1,Math.floor(src.length/4));for(let i=0;i<src.length&&picks.length<4;i+=step){const c=volCover(w,src[i]);if(c)picks.push(c)}
@@ -257,7 +257,7 @@ const capPref=w=>{const o=(S.ovr[w.id]||{}).capa;if(o)return o;return S.set.capa
 function seriesVolumes(w,p){const gs=volGroups(w);const rep=chapterReport(w);const per=Math.max(3,Math.min(8,Math.floor(($('main').clientWidth-80)/120)));const rows=[];for(let i=0;i<gs.length;i+=per)rows.push(gs.slice(i,i+per));
 
 if(online())queueCovers(gs.slice(0,24).map(g=>w.vols.find(x=>x.v===g.chs[0])).filter(x=>x&&(capPref(w)==='arquivo'||!mdCov(w,x.v))),1);
-const done=g=>{const pr=S.prog[w.id];return pr?g.chs.filter(c=>c<=pr.read).length:0};
+const dsg=doneSet(w);const done=g=>g.chs.filter(c=>dsg.has(c)).length;
 $('main').innerHTML=`${backBtn()}
 <div class="hero"><div class="set">${cover(w,{rb:!!p})}</div><div><span class="chip">${KN[w.k]} · ${esc(w.g)}</span>${stChip(w)}<h1 style="margin-top:8px">${esc(w.t)}</h1><p>${esc(w.a||'Autor desconhecido')} · ${w.n} capítulos em ${gs.length} ${w.vm?'volumes':'blocos'} · leitura ${w.k==='manga'?'direita → esquerda':'esquerda → direita'}</p>${stars(w.id,S.rate[w.id])}
 <div class="acts"><button class="pri" data-act="read" data-id="${w.id}" data-v="${p?p.v:vlist(w)[0]}">${p?'Continuar Cap. '+p.v+(p.pg>1?' · pág. '+p.pg:''):'Começar'}</button><button data-act="fav" data-id="${w.id}" class="${S.fav[w.id]?'on':''}">${S.fav[w.id]?'♥ Favorito':'♡ Favoritar'}</button><button data-act="cvr" data-id="${w.id}">Trocar capa</button><button data-act="metaone" data-id="${w.id}">Atualizar dados</button>${resetBtn(w)}</div>${capSeg(w)}</div></div>
@@ -273,15 +273,17 @@ if(w.k==='livro'){const pg=p?p.pg:0;$('main').innerHTML=`${backBtn()}
 <form class="acts" id="pf" style="margin-top:12px"><input id="pgi" type="number" min="0" max="${w.pp}" value="${pg}" style="width:120px" aria-label="Página atual"><button class="pri">Salvar página</button><button type="button" data-act="fin" data-id="${w.id}">Marcar como lido</button><button type="button" data-act="cvr" data-id="${w.id}">Trocar capa</button>${w.vols?`<button type="button" class="pri" data-act="read" data-id="${w.id}" data-v="1">Ler o PDF</button>`:''}</form></div></div>
 <p class="small">O Kindle não tem uma API pública de progresso, então aqui você informa a página (ou marca como lido) e as estatísticas se atualizam.</p>`;
 $('pf').onsubmit=e=>{e.preventDefault();const v=Math.max(0,Math.min(w.pp,+$('pgi').value||0));S.prog[w.id]={pg:v};save();render()};return}
-const read=p?p.read:0,all=gsel?gsel.chs:vlist(w),cur=p?p.v:all[0];const shown=Math.min(all.length,U.more);
+const dsv=doneSet(w),all=gsel?gsel.chs:vlist(w),cur=p?p.v:all[0];const shown=Math.min(all.length,U.more);
 const per=Math.max(3,Math.min(8,Math.floor(($('main').clientWidth-80)/120)));const vols=all.slice(0,shown);if(w.vols&&online())queueCovers(w.vols.filter(x=>vols.includes(x.v)&&(capPref(w)==='arquivo'||!mdCov(w,x.v))),1);const rows=[];for(let i=0;i<vols.length;i+=per)rows.push(vols.slice(i,i+per));
 const dlb=v=>{const k=vkey(w,v);if(!k)return'';const st=U.loading[k]!=null?'load':S.dl[k]?'ok':'cloud';return`<button class="dlb ${st==='ok'?'ok':''}" data-act="dl" data-id="${w.id}" data-v="${v}" aria-label="${st==='ok'?'Remover download do':'Baixar o'} ${unit(w)} ${v}">${icon[st]}</button>`};
 $('main').innerHTML=`${gsel?`<button data-act="svol" data-v="" style="margin-bottom:16px">← Volumes</button>`:`${backBtn()}`}
-<div class="hero"><div class="set">${cover(w,{rb:!!p,v:gsel?gsel.chs[0]:undefined})}</div><div><span class="chip">${KN[w.k]} · ${esc(w.g)}</span>${stChip(w)}<h1 style="margin-top:8px">${esc(w.t)}${gsel?' · '+esc(gsel.label):''}</h1><p>${esc(w.a||'Autor desconhecido')} · ${gsel?gsel.chs.length+' capítulos':w.n+' '+(w.k==='hq'?'edições':'volumes')}${!gsel&&w.meta&&w.meta.volumes&&w.meta.volumes!==w.n?' de '+w.meta.volumes+' publicados':''} · ${read} lidos · leitura ${w.k==='manga'?'direita → esquerda':'esquerda → direita'}</p>${stars(w.id,S.rate[w.id])}
+<div class="hero"><div class="set">${cover(w,{rb:!!p,v:gsel?gsel.chs[0]:undefined})}</div><div><span class="chip">${KN[w.k]} · ${esc(w.g)}</span>${stChip(w)}<h1 style="margin-top:8px">${esc(w.t)}${gsel?' · '+esc(gsel.label):''}</h1><p>${esc(w.a||'Autor desconhecido')} · ${gsel?gsel.chs.length+' capítulos':w.n+' '+(w.k==='hq'?'edições':'volumes')}${!gsel&&w.meta&&w.meta.volumes&&w.meta.volumes!==w.n?' de '+w.meta.volumes+' publicados':''} · ${all.filter(v=>dsv.has(v)).length} lidos · leitura ${w.k==='manga'?'direita → esquerda':'esquerda → direita'}</p>${stars(w.id,S.rate[w.id])}
 <div class="acts"><button class="pri" data-act="read" data-id="${w.id}" data-v="${cur}">${p?'Continuar '+unit(w)+' '+cur+(p.v===cur&&p.pg>1?' · pág. '+p.pg:''):'Começar'}</button>${w.vols?`<button data-act="dl10" data-id="${w.id}">Baixar próximos 10</button>`:''}<button data-act="fav" data-id="${w.id}" class="${S.fav[w.id]?'on':''}">${S.fav[w.id]?'♥ Favorito':'♡ Favoritar'}</button><button data-act="cvr" data-id="${w.id}">Trocar capa</button>${w.vols?`<button data-act="bximg" data-v="w:${w.id}">Imagem do box</button>`:''}${w.vols?`<button data-act="metaone" data-id="${w.id}">Atualizar dados</button>`:''}${resetBtn(w)}</div>${capSeg(w)}${w.meta&&w.meta.fonte&&w.meta.fonte!=='nenhuma'?`<p class="small" style="margin-top:8px">Dados: ${esc(w.meta.fonte)}${w.meta.capitulos?' · '+w.meta.capitulos+' capítulos':''}</p>`:''}</div></div>
-<div class="lib">${rows.map(r=>`<div class="vrow">${r.map(v=>`<div><div data-act="read" data-id="${w.id}" data-v="${v}" style="cursor:pointer" role="button" tabindex="0" aria-label="Abrir ${unit(w)} ${v}">${cover(w,{v,read:v<=read,rb:v===cur&&!!p})}</div>${v===cur&&p?`<div class="mini"><i style="width:${p.p}%"></i></div>`:''}<div class="vcap">${mdCov(w,v)&&capPref(w)!=='arquivo'?`<button class="dlb" data-act="vswap" data-id="${w.id}" data-v="${v}" title="Trocar a capa deste volume (internet ↔ arquivo)" aria-label="Trocar a capa do ${unit(w)} ${v}">⇄</button>`:''}<span>${v<=read?'lido':v===cur&&p?Math.round(p.p)+'%':(U.loading[vkey(w,v)]!=null?U.loading[vkey(w,v)]+'%':unit(w)+' '+v)}</span>${fmtTag(w,v)}${dlb(v)}</div></div>`).join('')}</div><div class="plank" style="margin-bottom:10px"></div>`).join('')}
+<div class="lib">${rows.map(r=>`<div class="vrow">${r.map(v=>`<div><div data-act="read" data-id="${w.id}" data-v="${v}" style="cursor:pointer" role="button" tabindex="0" aria-label="Abrir ${unit(w)} ${v}">${cover(w,{v,read:dsv.has(v),rb:v===cur&&!!p})}</div>${v===cur&&p?`<div class="mini"><i style="width:${p.p}%"></i></div>`:''}<div class="vcap">${mdCov(w,v)&&capPref(w)!=='arquivo'?`<button class="dlb" data-act="vswap" data-id="${w.id}" data-v="${v}" title="Trocar a capa deste volume (internet ↔ arquivo)" aria-label="Trocar a capa do ${unit(w)} ${v}">⇄</button>`:''}<span>${dsv.has(v)?'lido':v===cur&&p?Math.round(p.p)+'%':(U.loading[vkey(w,v)]!=null?U.loading[vkey(w,v)]+'%':unit(w)+' '+v)}</span>${dlb(v)}</div></div>`).join('')}</div><div class="plank" style="margin-bottom:10px"></div>`).join('')}
 ${shown<all.length?`<button data-act="more" style="margin-top:10px">Mostrar todos os ${all.length}</button>`:''}</div>`}
 
+/* Formato do arquivo, mostrado só no topo do leitor */
+function fmtName(w,v){const x=(w.vols||[]).find(y=>y.v===v);if(!x||w.src!=='drive'||x.zip)return'';return x.arc?(/^(cbr|rar)$/.test(x.fx||'')?'CBR':'CBZ'):'PDF'}
 /* Etiqueta do formato do arquivo: CBZ abre página por página (rápido); PDF baixa o arquivo inteiro */
 function fmtTag(w,v){const x=(w.vols||[]).find(y=>y.v===v);if(!x||w.src!=='drive')return'';const f=x.zip?'':x.arc?(/^(cbr|rar)$/.test(x.fx||'')?'CBR':'CBZ'):'PDF';return f?`<span class="fmt fmt-${f.toLowerCase()}" title="${f==='CBZ'?'Abre página por página':f==='PDF'?'Baixa o arquivo inteiro para abrir':'Arquivo compactado'}">${f}</span>`:''}
 function recapAll(yrs){const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];const ys=yrs.slice().sort();
@@ -378,7 +380,7 @@ let w=WORKS.find(x=>x.t.toLowerCase()===t.toLowerCase());
 if(!w){w={id:'x'+Date.now().toString(36),t,a:U.look?.autor||'',k,g:U.look?.genero||'Ficção',pp,n:k==='livro'?undefined:(U.look?.volumes||1),c:['#6B3F2A','#2D5C7A','#5E6B4E','#8A3C5C','#3B3F46'][Math.floor(Math.random()*5)],src:k==='livro'?'kindle':'drive'};S.extra.push(w);WORKS.push(w)}
 if(r)S.rate[w.id]=r;
 if(w.k==='livro'){if(fin){S.prog[w.id]={pg:w.pp};S.log.push({t:w.t,pp:w.pp,d:$('kd').value||today(),k:'livro',r})}else S.prog[w.id]={pg:Math.min(pg,w.pp)}}
-else{const p=S.prog[w.id]||(S.prog[w.id]={v:1,p:0,read:0});if(fin){S.log.push({t:w.t+' '+unit(w)+' '+p.v,pp:w.pp,d:$('kd').value||today(),k:w.k});p.read=p.v;if(p.v<w.n){p.v++;p.p=0}else p.p=100}else p.p=Math.min(100,Math.round(pg/w.pp*100))}
+else{const p=S.prog[w.id]||(S.prog[w.id]={v:1,p:0,read:0,done:[]});if(fin){S.log.push({t:w.t+' '+unit(w)+' '+p.v,pp:w.pp,d:$('kd').value||today(),k:w.k});markDone(w,p.v);if(p.v<w.n){p.v++;p.p=0}else p.p=100}else p.p=Math.min(100,Math.round(pg/w.pp*100))}
 if(U.look&&U.look.capa)w.cover=U.look.capa;U.look=null;save();m.classList.remove('show');render()}}
 function fillFromWork(){const w=WORKS.find(x=>x.t.toLowerCase()===$('kt').value.trim().toLowerCase());if(!w)return;$('kk').value=w.k;$('kp').value=w.pp;const p=S.prog[w.id];if(p)$('kg').value=w.k==='livro'?p.pg:Math.round(p.p/100*w.pp);$('ks').textContent=w.k==='livro'?'':'Página dentro do '+unit(w)+' '+(p?p.v:1)+'.'}
 function parseSpeech(txt){if(!txt)return;const s=txt.toLowerCase();const fin=/termin|acabei|conclu/.test(s);const num=(s.match(/(?:p[aá]gina|pag\.?)\s*(\d+)/)||s.match(/(\d+)\s*$/)||[])[1];
@@ -403,9 +405,9 @@ const r=$('reader');r.innerHTML=`<div class="rtop"><button data-act="rclose">←
 r.classList.add('show');$('rs').oninput=e=>{go(+e.target.value)}}
 function record(n){const o=U.rd;if(!o)return;const w=W(o.id);const tot=o.total||w.pp;o.pg=Math.max(1,Math.min(tot,n));
 if(w.k==='livro'){S.prog[w.id]={pg:Math.round(o.pg/tot*w.pp)};if(o.pg>=tot&&!o.logged){o.logged=1;S.log.push({t:w.t,pp:w.pp,d:today(),k:'livro',r:S.rate[w.id]||0})}}
-else{const p=S.prog[w.id]||(S.prog[w.id]={v:o.v,p:0,read:o.v-1});if(o.v>p.v&&o.pg>1)p.v=o.v;
+else{const p=S.prog[w.id]||(S.prog[w.id]={v:o.v,p:0,read:0,done:[]});if(o.v>p.v&&o.pg>1)p.v=o.v;
 if(p.v===o.v){p.p=Math.round(o.pg/tot*100);p.pg=o.pg;const vs=vlist(w);const nx=vs.find(x=>x>o.v);
-if(o.pg>=tot&&!o.logged){o.logged=1;p.read=Math.max(p.read,o.v);S.log.push({t:w.t+' '+unit(w)+' '+o.v,pp:tot,d:today(),k:w.k});if(nx){p.v=nx;p.p=0;p.pg=0}}}}save()}
+if(o.pg>=tot&&!o.logged){o.logged=1;markDone(w,o.v);S.log.push({t:w.t+' '+unit(w)+' '+o.v,pp:tot,d:today(),k:w.k});if(nx){p.v=nx;p.p=0;p.pg=0}}}}save()}
 function go(n,anim){const o=U.rd;if(!o)return;const pg0=o.pg;record(n);if(o.doc){if(o.pg!==pg0&&L().escala!=='livre'&&(o.zoom||1)!==1){o.zoom=1;setZoomLbl()}o.endScreen=false;if(isWeb(o.mode)){const el=document.querySelector(`[data-pn="${o.pg}"]`);if(el)$('stg').scrollTop=el.offsetTop-$('stg').offsetTop;updateBars()}else drawPages(anim)}else reader()}
 
 
@@ -653,7 +655,10 @@ function micToggle(){if(!dict)return;if(listening){dict.stop().catch(()=>{});ret
 /* ===== versão hospedada: Drive, PDF, offline, sincronização, metadados ===== */
 const SCOPES='https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata';
 S.cfg=S.cfg||{};S.cfg.clientId=S.cfg.clientId||'691017462583-qt85ldlka7fm70edicm5s7rb17o40o2h.apps.googleusercontent.com';S.lib=S.lib||[];S.ovr=S.ovr||{};Object.keys(S.dl||{}).forEach(k=>{if(/^[a-z]{2}-\d+$/.test(k))delete S.dl[k]});
-function rebuildWorks(){(S.lib||[]).forEach(w=>{if(w.k0==null)w.k0=w.k;const o=(S.ovr||{})[w.id]||{};const k=o.k||w.k0;w.web=k==='webtoon'||(!o.k&&w.web0);w.k=k==='webtoon'?'manga':k});WORKS=[...(S.lib.length?S.lib:BASE),...S.extra]}
+/* Volumes lidos: guarda quais foram terminados (antes era só "até qual", e abrir o 10 marcava 1–9 como lidos) */
+function doneSet(w){const p=S.prog[w.id];if(!p)return new Set();if(!Array.isArray(p.done)){const pre=w.t+' '+unit(w)+' ';p.done=[...new Set((S.log||[]).filter(l=>String(l.t).startsWith(pre)).map(l=>+String(l.t).slice(pre.length)).filter(n=>n>0))];p.read=p.done.length}return new Set(p.done)}
+function markDone(w,v){const p=S.prog[w.id];if(!p)return;doneSet(w);if(!p.done.includes(v))p.done.push(v);p.read=p.done.length}
+function rebuildWorks(){(S.lib||[]).forEach(w=>{if(w.k0==null)w.k0=w.k;const o=(S.ovr||{})[w.id]||{};const k=o.k||w.k0;w.web=k==='webtoon'||(!o.k&&w.web0);w.k=k==='webtoon'?'manga':k});WORKS=[...(S.lib.length?S.lib:BASE),...S.extra];WORKS.forEach(w=>{if(S.prog[w.id]&&w.k!=='livro')doneSet(w)})}
 (S.lib||[]).forEach(w=>{if(w.mdV!==6){delete w.mdId;delete w.kId;delete w.vcov;delete w.vm;delete w.mdMax;delete w.mdAt;w.mdV=6}});rebuildWorks();setTimeout(()=>{try{mdAll()}catch(e){}},1500);
 const vkey=(w,v)=>w.vols?(w.vols.find(x=>x.v===v)||{}).id:null;
 const vlist=w=>w.vols?w.vols.map(x=>x.v):Array.from({length:w.n||1},(_,i)=>i+1);
@@ -801,12 +806,12 @@ const modeFor=w=>{const ov=S.ovr[w.id]||{};if(ov.modo)return ov.modo;if(w.web)re
 let wake=null;async function keepAwake(on){try{if(on&&L().telaLigada&&navigator.wakeLock){if(!wake)wake=await navigator.wakeLock.request('screen');wake.onrelease=()=>{wake=null}}else if(!on&&wake){await wake.release();wake=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&U.rd&&U.rd.doc)keepAwake(true)});
 async function openPdf(){const o=U.rd;const w=W(o.id);const vol=w.vols.find(x=>x.v===o.v)||w.vols[0];o.v=vol.v;o.mode=modeFor(w);const r=$('reader');r.style.background=rdBg();
-r.innerHTML=`<div class="rmenu on"><div class="rtop2"><button class="rbtn" data-act="rclose" aria-label="Voltar">←</button><div class="rtt"><b>${esc(w.t)}</b><span>${w.k!=='livro'?unit(w)+' '+o.v:''}</span></div></div></div><div class="stage2"><p id="rload" class="rload">Abrindo…</p></div>`;r.classList.add('show');keepAwake(true);
+r.innerHTML=`<div class="rmenu on"><div class="rtop2"><button class="rbtn" data-act="rclose" aria-label="Voltar">←</button><div class="rtt"><b>${esc(w.t)}</b><span>${w.k!=='livro'?unit(w)+' '+o.v:''}${fmtName(w,o.v)?' · '+fmtName(w,o.v):''}</span></div></div></div><div class="stage2"><p id="rload" class="rload">Abrindo…</p></div>`;r.classList.add('show');keepAwake(true);
 try{await pdfReady();if(!window.pdfjsLib)throw new Error('O leitor de PDF não carregou. Abra o app com internet uma vez.');
 const slow=setTimeout(()=>{const l=$('rload');if(l&&U.rd===o&&/^Abrindo/.test(l.textContent))l.textContent='Ainda abrindo… Se não abrir, toque em “Conectar ao Drive” (o acesso pode ter expirado) e tente de novo.'},20000);
 let buf=await idb.get('pdf',vol.id).catch(()=>null);let doc;
 if(buf)doc=await docFrom(vol,buf);
-else if(vol.arc&&!vol.zip&&!/^(cbr|rar)$/.test(vol.fx||'')&&vol.size&&navigator.onLine&&(doc=await lazyZipDoc(vol).catch(()=>null))){o.lazy=1;/* já começa a baixar a página atual e a seguinte juntas; as outras vêm depois */const p0=o.pg||1;doc.warm(p0);doc.warm(p0+1)}
+else if(vol.arc&&!vol.zip&&!/^(cbr|rar)$/.test(vol.fx||'')&&vol.size&&navigator.onLine&&(doc=await lazyZipDoc(vol).catch(()=>null))){o.lazy=1;/* já começa a baixar a página atual e a seguinte juntas; as outras vêm depois */const p0=o.pg||1;doc.warm(p0);doc.warm(p0+1);setTimeout(()=>nextIdx(o),6000)}
 else{if(!navigator.onLine)throw new Error('Sem internet e esse volume não está baixado.');
 if(!vol.arc&&!vol.zip&&vol.size>3e6)pagePreview(o,vol);
 const t0=Date.now();buf=await volBytes(vol,p=>{const l=$('rload');if(l){const mb=vol.size?` de ${Math.round(vol.size/1e6)} MB`:'';const sec=(Date.now()-t0)/1000;const sp=sec>1&&p>0?` · ${(vol.size*p/100/1e6/sec).toFixed(1)} MB/s`:'';l.textContent=`Carregando ${p}%${mb}${sp}`}});await keepTmp(vol,buf);doc=await docFrom(vol,buf)}
@@ -822,7 +827,7 @@ return`<div class="rtools2"><div class="rseg" role="group" aria-label="Visualiza
 ${isWeb(m)?'':`<button class="rbtn rpill" data-act="rdir" title="Direção da leitura">${m==='rtl'?'Oriental ←':'Ocidental →'}</button><button class="rbtn rpill" data-act="rfit" title="Ajuste da página: toque para alternar">${FITL[L().escala]||'Tela'}</button>`}</div>`};
 function buildReader(){const o=U.rd;const w=W(o.id);const r=$('reader');const m=o.mode;r.style.background=rdBg();r.dataset.mode=m;
 r.innerHTML=`<div class="stage2 ${isWeb(m)?'web':''}" id="stg"></div><div class="rpgn" id="rpgn"></div>
-<div class="rmenu${U.menu?' on':''}" id="rmenu"><div class="rtop2"><button class="rbtn" data-act="rclose" aria-label="Voltar">←</button><div class="rtt"><b>${esc(w.t)}</b><span>${w.k!=='livro'?unit(w)+' '+o.v:''}</span></div>${readTools(o)}<button class="rbtn" data-act="dl" data-id="${w.id}" data-v="${o.v}" id="rdl"></button><button class="rbtn" data-act="fs" aria-label="Tela cheia">⛶</button></div>
+<div class="rmenu${U.menu?' on':''}" id="rmenu"><div class="rtop2"><button class="rbtn" data-act="rclose" aria-label="Voltar">←</button><div class="rtt"><b>${esc(w.t)}</b><span>${w.k!=='livro'?unit(w)+' '+o.v:''}${fmtName(w,o.v)?' · '+fmtName(w,o.v):''}</span></div>${readTools(o)}<button class="rbtn" data-act="dl" data-id="${w.id}" data-v="${o.v}" id="rdl"></button><button class="rbtn" data-act="fs" aria-label="Tela cheia">⛶</button></div>
 <div class="rbot2"><div class="rthp" id="rthp"></div><div class="rnav rnav2"><button class="rbtn" data-act="rvol" data-v="${m==='rtl'?1:-1}" aria-label="${m==='rtl'?'Próximo':'Anterior'}">⏮</button><div class="rth" id="rth" style="direction:${m==='rtl'?'rtl':'ltr'}">${Array.from({length:o.total},(_,i)=>`<button class="th" data-th="${i+1}" aria-label="Página ${i+1}"><span>${i+1}</span></button>`).join('')}</div><button class="rbtn" data-act="rvol" data-v="${m==='rtl'?-1:1}" aria-label="${m==='rtl'?'Anterior':'Próximo'}">⏭</button></div><div class="rnav" style="display:none"><button class="rbtn" data-act="rvol" data-v="${m==='rtl'?1:-1}" aria-label="${m==='rtl'?'Próximo':'Anterior'}">⏮</button><span id="rl"></span><input id="rs" type="range" min="1" max="${o.total}" step="1" style="direction:${m==='rtl'?'rtl':'ltr'}" aria-label="Página"><span id="rr"></span><button class="rbtn" data-act="rvol" data-v="${m==='rtl'?-1:1}" aria-label="${m==='rtl'?'Anterior':'Próximo'}">⏭</button></div>
 <div class="rtools"><select id="rmd" aria-label="Modo de leitura desta obra">${opt(MODES,m)}</select><select id="rsc" aria-label="Escala"${isWeb(m)?' hidden':''}>${opt(SCALES,L().escala)}</select><span class="rzoom"${isWeb(m)?' hidden':''}><button class="rbtn" data-act="rzoom" data-v="-1" aria-label="Diminuir zoom">−</button><button class="rbtn" data-act="rzoom" data-v="0" id="rzv" aria-label="Voltar ao zoom 100%">${Math.round((o.zoom||1)*100)}%</button><button class="rbtn" data-act="rzoom" data-v="1" aria-label="Aumentar zoom">+</button></span><button class="rbtn${L().cortar?' on':''}" data-act="rcrop">Cortar bordas</button><button class="rbtn" data-act="rsheet">Ajustes</button></div></div></div>
 <div class="rsheet" id="rsheet"${U.sheet?'':' hidden'}><div class="rsh"><b>Ajustes de leitura</b><button class="rbtn" data-act="rsheet">Fechar</button></div>${leituraForm(true)}<p class="small" id="rinfo" style="margin-top:10px">Versão ${APPV}</p></div>`;
@@ -836,7 +841,8 @@ o.thObs=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){cons
 box.querySelectorAll('[data-th]').forEach(b=>{const n=+b.dataset.th;if(o.thc.has(n))thumbPut(b,o.thc.get(n));o.thObs.observe(b)})}
 function thumbPut(b,url){if(b.querySelector('img'))return;const im=document.createElement('img');im.src=url;im.alt='';b.prepend(im);b.classList.add('ok')}
 async function thumbRun(){const o=U.rd;if(!o||o.thBusy||!o.doc)return;o.thBusy=1;
-try{while(U.rd===o&&U.menu&&o.thq.length){const cur=o.pg;o.thq.sort((a,b)=>Math.abs(a-cur)-Math.abs(b-cur));const n=o.thq.shift();if(o.thc.has(n))continue;
+try{while(U.rd===o&&U.menu&&o.thq.length){const cur=o.pg;o.thq.sort((a,b)=>Math.abs(a-cur)-Math.abs(b-cur));const n=o.thq.shift();if(o.thc.has(n))continue;if(o.doc.lazyThumbs&&Math.abs(n-cur)>6)continue;
+ if(o.doc.lazyThumbs){try{const h=Math.round(80*Math.min(2,devicePixelRatio||1));const bm=await o.doc.thumb(n,h);const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);bm.close&&bm.close();const url=c.toDataURL('image/jpeg',.7);o.thc.set(n,url);const b=document.querySelector(`#rth [data-th="${n}"]`);if(b)thumbPut(b,url)}catch(e){o.thc.set(n,'')}await sleep(60);continue}
  try{const pg=await o.doc.getPage(n);const v1=pg.getViewport({scale:1});const sc=(80*Math.min(2,devicePixelRatio||1))/v1.height;const vp=pg.getViewport({scale:sc});const c=document.createElement('canvas');c.width=Math.ceil(vp.width);c.height=Math.ceil(vp.height);
   await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;const url=c.toDataURL('image/jpeg',.7);o.thc.set(n,url);const b=document.querySelector(`#rth [data-th="${n}"]`);if(b)thumbPut(b,url)}catch(e){o.thc.set(n,'')}
  await sleep(16)}}finally{o.thBusy=0}}
@@ -926,9 +932,9 @@ st.querySelectorAll('.wpg').forEach(d=>io.observe(d));o.webReady=0;
 const seen=new IntersectionObserver(es=>es.forEach(e=>{if(o.webReady&&e.isIntersecting){const n=+e.target.dataset.pn;if(n!==o.pg){record(n);updateBars()}if(n===o.total&&!o.logged)record(o.total)}}),{root:st,threshold:[.35]});st.querySelectorAll('.wpg').forEach(d=>seen.observe(d));
 const el=st.querySelector(`[data-pn="${o.pg}"]`);if(el)st.scrollTop=el.offsetTop-st.offsetTop;setTimeout(()=>{o.webReady=1},700)}
 /* Capas tiradas dos próprios PDFs */
-const DQ={n:0,q:[]};const dslot=()=>new Promise(r=>{if(DQ.n<8){DQ.n++;r()}else DQ.q.push(r)});const dfree=()=>{const nx=DQ.q.shift();if(nx)nx();else DQ.n--};
+const DQ={n:0,q:[]};const dslot=hi=>new Promise(r=>{if(DQ.n<(hi?8:5)){DQ.n++;r()}else hi?DQ.q.unshift(r):DQ.q.push(r)});const dfree=()=>{const nx=DQ.q.shift();if(nx)nx();else DQ.n--};
 U.net={req:0,bytes:0,err:0};
-async function fetchRange(id,a,b){await dslot();try{return await fetchRange0(id,a,b)}catch(e){U.net.err++;throw e}finally{dfree()}}
+async function fetchRange(id,a,b,hi){await dslot(hi);try{return await fetchRange0(id,a,b)}catch(e){U.net.err++;throw e}finally{dfree()}}
 async function fetchRange0(id,a,b){const ac=new AbortController();const r=await gd(`files/${id}?alt=media`,{headers:{Range:`bytes=${a}-${b}`},signal:ac.signal});if(r.status!==206){ac.abort();throw new Error('sem_range')}const u=new Uint8Array(await r.arrayBuffer());U.net.req++;U.net.bytes+=u.length;return u}
 /* Leitura de PDF por pedaços, com "esqueleto" baixado em paralelo.
    O pdf.js percorre os objetos de todas as páginas um por um antes de mostrar a 1ª; num PDF de 100 MB
@@ -1000,8 +1006,8 @@ else{const v=rarVer(u);if(!v)throw new Error('Não reconheci esse arquivo (não 
 if(!list.length)throw new Error('Não achei páginas (imagens) dentro desse arquivo.');return list}
 function imgDoc(ents){const cache=new Map();
 const load=i=>{if(cache.has(i)){const v=cache.get(i);cache.delete(i);cache.set(i,v);return v}const p=ents[i].get().then(d=>createImageBitmap(new Blob([d])));cache.set(i,p);p.catch(()=>cache.delete(i));
- while(cache.size>12){const k=cache.keys().next().value;const o=cache.get(k);cache.delete(k);setTimeout(()=>o.then(b=>b.close&&b.close()).catch(()=>{}),4000)}return p};
-return{numPages:ents.length,warm(n){if(n>=1&&n<=ents.length)load(n-1).catch(()=>{})},async getPage(n){const b=await load(n-1);const W=b.width,H=b.height;return{getViewport:({scale})=>({width:W*scale,height:H*scale,scale}),cleanup(){},
+ while(cache.size>8){const k=cache.keys().next().value;const o=cache.get(k);cache.delete(k);setTimeout(()=>o.then(b=>b.close&&b.close()).catch(()=>{}),4000)}return p};
+return{numPages:ents.length,lazyThumbs:!!ents.lazy,warm(n){if(n>=1&&n<=ents.length)load(n-1).catch(()=>{})},async thumb(n,h){const i=n-1;if(cache.has(i)){const b=await cache.get(i);return createImageBitmap(b,{resizeHeight:h,resizeQuality:'medium'})}const d=await (ents[i].getLow||ents[i].get)();return createImageBitmap(new Blob([d]),{resizeHeight:h,resizeQuality:'medium'})},async getPage(n){const b=await load(n-1);const W=b.width,H=b.height;return{getViewport:({scale})=>({width:W*scale,height:H*scale,scale}),cleanup(){},
  render:({canvasContext:x,viewport:vp})=>({promise:(async()=>{let bb=await load(n-1);if(!bb.width){cache.delete(n-1);bb=await load(n-1)}x.imageSmoothingQuality='high';x.fillStyle='#fff';x.fillRect(0,0,vp.width,vp.height);x.drawImage(bb,0,0,vp.width,vp.height)})()})}},
  destroy(){cache.forEach(p=>p.then(b=>b.close&&b.close()).catch(()=>{}));cache.clear()}}}
 /* RAR comprimido: usa o UnRAR oficial compilado para o navegador (unrar.mjs + unrar.wasm, carregados só quando precisa) */
@@ -1019,9 +1025,17 @@ const fs=await unrarFiles(u,'all');return fs.map(f=>({name:f.name,size:f.data.le
 async function arcPages(u,depth=0){const all=await arcList(u);let pages=pageSort(all);if(pages.length)return pages;
 const nested=all.filter(e=>ARCN.test(e.name)).sort((a,b)=>natCmp(a.name,b.name));if(!nested.length||depth>0)throw new Error('Não achei páginas (imagens) dentro desse arquivo.');
 for(const n of nested){const sub=await n.get();const ps=await arcPages(sub,1);pages=pages.concat(ps.map(p=>({...p,name:n.name+'/'+p.name})))}return pages}
-async function lazyZipDoc(vol){const len=vol.size;const rd=(a,b)=>fetchRange(vol.id,a,Math.min(len,b)-1);const base=Math.max(0,len-65557);const tail=await rd(base,len);const e=zipEOCD(tail);if(!e||e.off===0xFFFFFFFF||e.size===0xFFFFFFFF)throw new Error('zip');
-const cd=e.off>=base?tail.subarray(e.off-base,e.off-base+e.size):await rd(e.off,e.off+e.size);const es=pageSort(zipParseCD(cd));if(!es.length)throw new Error('sem imagens');
-return imgDoc(es.map(f=>({name:f.name,size:f.csize,get:async()=>{let r=await rd(f.off,f.off+30+600+f.csize);const dv=new DataView(r.buffer,r.byteOffset,r.byteLength);const st=30+dv.getUint16(26,true)+dv.getUint16(28,true);if(st+f.csize>r.length)r=await rd(f.off,f.off+st+f.csize);const d=r.subarray(st,st+f.csize);return f.method===8?new Uint8Array(await inflR(d)):d}})))}
+/* Índice das páginas do .cbz: lido do fim do arquivo uma vez e guardado (até 80 volumes), para abrir de novo com um pedido só */
+const ZCD=new Map();
+function zcdGet(id){if(ZCD.has(id))return ZCD.get(id);try{const j=localStorage.getItem('zcd-'+id);if(j){const es=JSON.parse(j);ZCD.set(id,es);return es}}catch(e){}return null}
+function zcdPut(id,es){ZCD.set(id,es);try{const ks=JSON.parse(localStorage.getItem('zcd-keys')||'[]').filter(k=>k!==id);ks.push(id);while(ks.length>80)localStorage.removeItem('zcd-'+ks.shift());localStorage.setItem('zcd-'+id,JSON.stringify(es));localStorage.setItem('zcd-keys',JSON.stringify(ks))}catch(e){}}
+async function zipIndex(vol,hi=true){const c=zcdGet(vol.id);if(c&&c.length)return c;const len=vol.size;const rd=(a,b)=>fetchRange(vol.id,a,Math.min(len,b)-1,hi);const base=Math.max(0,len-65557);const tail=await rd(base,len);const e=zipEOCD(tail);if(!e||e.off===0xFFFFFFFF||e.size===0xFFFFFFFF)throw new Error('zip');
+const cd=e.off>=base?tail.subarray(e.off-base,e.off-base+e.size):await rd(e.off,e.off+e.size);const es=pageSort(zipParseCD(cd)).map(f=>({name:f.name,off:f.off,csize:f.csize,method:f.method}));if(!es.length)throw new Error('sem imagens');zcdPut(vol.id,es);return es}
+/* Depois de abrir um volume, já guarda o índice do próximo (um pedido pequeno), para ele abrir mais rápido */
+function nextIdx(o){try{if(U.rd!==o)return;const w=W(o.id);if(!w||!w.vols)return;const vs=w.vols.filter(x=>x.v>o.v&&x.arc&&!x.zip).sort((a,b)=>a.v-b.v);const nv=vs[0];if(nv&&nv.size&&!zcdGet(nv.id))zipIndex(nv,false).catch(()=>{})}catch(e){}}
+async function lazyZipDoc(vol){const len=vol.size;const rd=(a,b,hi=true)=>fetchRange(vol.id,a,Math.min(len,b)-1,hi);const es=await zipIndex(vol);
+const getE=f=>async(hi=true)=>{let r=await rd(f.off,f.off+30+600+f.csize,hi);const dv=new DataView(r.buffer,r.byteOffset,r.byteLength);const st=30+dv.getUint16(26,true)+dv.getUint16(28,true);if(st+f.csize>r.length)r=await rd(f.off,f.off+st+f.csize,hi);const d=r.subarray(st,st+f.csize);return f.method===8?new Uint8Array(await inflR(d)):d};
+const ents=es.map(f=>{const g=getE(f);return{name:f.name,size:f.csize,get:()=>g(true),getLow:()=>g(false)}});ents.lazy=1;return imgDoc(ents)}
 function pagePreview(o,vol){pdfPageJpeg(vol,o.pg||1).then(jpg=>{if(U.rd!==o||o.doc)return;const url=URL.createObjectURL(new Blob([jpg],{type:'image/jpeg'}));o.prevUrl=url;setTimeout(()=>URL.revokeObjectURL(url),120000);
  const st=document.querySelector('#reader .stage2');if(!st)return;const im=document.createElement('img');im.className='rprev';im.alt='';im.src=url;st.prepend(im);const l=$('rload');if(l)l.classList.add('rload-sm')}).catch(()=>{})}
 async function docFrom(vol,buf){const u=new Uint8Array(buf.slice?buf.slice(0):buf);if(vol.arc&&!(u[0]===0x25&&u[1]===0x50&&u[2]===0x44&&u[3]===0x46)){const ps=await arcPages(u);return imgDoc(ps)}await pdfReady();return pdfjsLib.getDocument({...PDFX,data:u}).promise}
@@ -1110,7 +1124,7 @@ const covQ=[];let covRun=false;U.covErr={};
 function queueCovers(vols,front){(front?vols.slice().reverse():vols).forEach(v=>{if(!U.cov[v.id]&&!covQ.includes(v)){front?covQ.unshift(v):covQ.push(v)}});runCovers()}
 async function runCovers(){if(covRun)return;covRun=true;let n=0;
 const wk=async()=>{while(covQ.length&&online()){while(U.rd)await sleep(1500);if(!tok||Date.now()>tokExp-60000)break;const v=covQ.shift();if(!v||(U.covFail[v.id]||0)>=2)continue;try{await genCover(v);n++;packAdd(v.id);if(n%3===0)render()}catch(e){U.covFail[v.id]=(U.covFail[v.id]||0)+1;U.covErr[v.id]=e&&e.message||'erro'}}};
-await Promise.all([wk(),wk(),wk(),wk(),wk()]);covRun=false;if(n)render()}
+await Promise.all([wk(),wk(),wk()]);covRun=false;if(n)render()}
 function wantFileCovers(){if(!online())return;const ws=S.lib.filter(w=>w.vols&&w.vols.length);const ok=w=>x=>x&&(capPref(w)==='arquivo'||!mdCov(w,x.v));
 const firsts=w=>w.cap?volGroups(w).map(g=>w.vols.find(x=>x.v===g.chs[0])).filter(Boolean):w.vols;
 queueCovers(ws.map(w=>w.vols[0]).filter((x,i)=>ok(ws[i])(x)));ws.forEach(w=>queueCovers(firsts(w).filter(ok(w))));mdAll()}
