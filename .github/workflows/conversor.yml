@@ -1,7 +1,7 @@
 name: Conversor PDF para CBZ (sem perda)
 on:
   schedule:
-    - cron: '23 9 * * *'
+    - cron: '17 */3 * * *'
   workflow_dispatch:
     inputs:
       root:
