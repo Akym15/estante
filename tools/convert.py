@@ -76,7 +76,9 @@ def color_ok(im):
             base = cs[1]
             if isinstance(base, pikepdf.Array) and str(base[0]) == "/ICCBased":
                 return int(base[1].get("/N", 0)) == 3
-            return str(base) == "/DeviceRGB"
+            if isinstance(base, pikepdf.Array) and str(base[0]) == "/CalRGB":
+                return True
+            return str(base) in ("/DeviceRGB", "/CalRGB")
     return False
 
 
