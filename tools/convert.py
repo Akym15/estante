@@ -1,0 +1,367 @@
+"""Conversor PDF -> CBZ sem perda, para rodar no GitHub Actions (sem o PC ligado).
+
+Regras (iguais às do conversor.html):
+- Página que é uma foto JPEG simples: a foto vai para o .cbz exatamente como está (mesmos bytes).
+- Página que é uma imagem sem perda (Flate): vira PNG com exatamente os mesmos pixels.
+- Se só a capa (página 1) não puder sair idêntica, ela é redesenhada em PNG em alta resolução.
+- Qualquer outra página diferente: o PDF fica como está (nada é enviado nem movido).
+O acesso ao Drive passa pelo script "Conversor da Biblioteca" na conta Google do Levi,
+que confere a assinatura do GitHub (OIDC) e só mexe dentro da pasta Biblioteca.
+"""
+import io, os, sys, time, json, zipfile, base64
+import requests, pikepdf
+from PIL import Image
+
+GAS_URL = os.environ.get("GAS_URL", "")
+ROOT = os.environ.get("ROOT_ID", "")
+BUDGET = float(os.environ.get("BUDGET_MIN", "320")) * 60
+ALLOW_COVER = os.environ.get("ALLOW_COVER", "1") == "1"
+T0 = time.time()
+
+
+class Strict(Exception):
+    pass
+
+
+# ---------------- PDF -> lista de imagens ----------------
+TEXT_OPS = {"Tj", "TJ", "'", '"'}
+PAINT_OPS = {"re", "f", "F", "f*", "S", "s", "B", "B*", "b", "b*", "sh", "BI", "EI", "ID", "m", "l", "c", "v", "y", "h"}
+OK_CS = {"/DeviceGray", "/DeviceRGB", "/CalGray", "/CalRGB"}
+
+
+def inherited(page_obj, key):
+    o = page_obj
+    for _ in range(40):
+        if o is None:
+            return None
+        if key in o:
+            return o[key]
+        o = o.get("/Parent")
+    return None
+
+
+def single_draw(stream_owner, resources):
+    """Devolve o XObject desenhado se o conteúdo for só 'desenhe esta imagem'; senão None."""
+    ops = pikepdf.parse_content_stream(stream_owner)
+    names = []
+    tr_modes = set()
+    for operands, op in ops:
+        o = str(op)
+        if o == "Do":
+            names.append(str(operands[0]))
+        elif o == "Tr":
+            tr_modes.add(int(operands[0]))
+        elif o in TEXT_OPS:
+            if not (tr_modes and tr_modes <= {3}):
+                return None
+        elif o in PAINT_OPS:
+            return None
+    if len(names) != 1 or resources is None or "/XObject" not in resources:
+        return None
+    xo = resources.XObject.get(names[0])
+    return xo
+
+
+def color_ok(im):
+    cs = im.get("/ColorSpace")
+    if cs is None:
+        return False
+    if isinstance(cs, pikepdf.Name):
+        return str(cs) in OK_CS
+    if isinstance(cs, pikepdf.Array) and len(cs) >= 1:
+        k = str(cs[0])
+        if k == "/ICCBased":
+            return int(cs[1].get("/N", 0)) in (1, 3)
+        if k in ("/Indexed", "/I"):
+            base = cs[1]
+            if isinstance(base, pikepdf.Array) and str(base[0]) == "/ICCBased":
+                return int(base[1].get("/N", 0)) == 3
+            return str(base) == "/DeviceRGB"
+    return False
+
+
+def a85(b):
+    b = bytes(x for x in b if x not in b" \t\r\n\x0c\x00")
+    if b.startswith(b"<~"):
+        b = b[2:]
+    i = b.find(b"~>")
+    if i >= 0:
+        b = b[:i]
+    return base64.a85decode(b)
+
+
+def ahx(b):
+    h = bytes(x for x in b if chr(x) in "0123456789abcdefABCDEF" or x == 62)
+    h = h.split(b">")[0]
+    if len(h) % 2:
+        h += b"0"
+    return bytes.fromhex(h.decode())
+
+
+def page_image(page):
+    """(bytes, ext, largura) idênticos ao original, ou None."""
+    po = page.obj
+    rot = inherited(po, "/Rotate")
+    if rot is not None and int(rot) % 360 != 0:
+        return None
+    res = inherited(po, "/Resources")
+    try:
+        xo = single_draw(page, res)
+    except Exception:
+        return None
+    for _ in range(3):
+        if xo is None:
+            return None
+        if xo.get("/Subtype") == "/Form":
+            try:
+                xo = single_draw(xo, xo.get("/Resources") or res)
+            except Exception:
+                return None
+            continue
+        break
+    im = xo
+    if im is None or im.get("/Subtype") != "/Image":
+        return None
+    if "/Mask" in im or "/Decode" in im or bool(im.get("/ImageMask", False)):
+        return None
+    filt = im.get("/Filter")
+    fl = [str(x) for x in filt] if isinstance(filt, pikepdf.Array) else ([str(filt)] if filt is not None else [])
+    W, H = int(im.Width), int(im.Height)
+    box = inherited(po, "/CropBox") or inherited(po, "/MediaBox")
+    if box is not None and len(box) == 4:
+        bw, bh = abs(float(box[2]) - float(box[0])), abs(float(box[3]) - float(box[1]))
+        if bh and abs(W / H - bw / bh) / (bw / bh) > 0.06:
+            return None
+    if fl and fl[-1] in ("/DCTDecode", "/DCT") and all(f in ("/ASCII85Decode", "/A85", "/ASCIIHexDecode", "/AHx") for f in fl[:-1]):
+        if "/SMask" in im:
+            return None
+        data = im.read_raw_bytes()
+        for f in fl[:-1]:
+            data = a85(data) if f in ("/ASCII85Decode", "/A85") else ahx(data)
+        if data[:2] != b"\xff\xd8":
+            return None
+        return data, "jpg", W
+    if fl in (["/FlateDecode"], ["/Fl"]):
+        if not color_ok(im):
+            return None
+        bpc = int(im.get("/BitsPerComponent", 8))
+        if bpc not in (1, 2, 4, 8):
+            return None
+        sm = im.get("/SMask")
+        if sm is not None:
+            sf = sm.get("/Filter")
+            if bpc != 8 or "/Matte" in sm or "/Decode" in sm or int(sm.Width) != W or int(sm.Height) != H or str(sf) not in ("/FlateDecode", "/Fl"):
+                return None
+        png = flate_png(im, W, H, bpc)
+        return (png, "png", W) if png else None
+    return None
+
+
+def _chunk(t, d):
+    import zlib, struct
+    return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
+
+
+def flate_png(im, W, H, bpc):
+    """PNG com exatamente os mesmos pixels da imagem Flate do PDF."""
+    import zlib, struct
+    cs = im.ColorSpace
+    plte = None
+    if isinstance(cs, pikepdf.Array) and str(cs[0]) == "/ICCBased":
+        cs = pikepdf.Name("/DeviceGray") if int(cs[1].N) == 1 else pikepdf.Name("/DeviceRGB")
+    if isinstance(cs, pikepdf.Array) and str(cs[0]) in ("/Indexed", "/I"):
+        hival = int(cs[2]); lk = cs[3]
+        L = lk.read_bytes() if isinstance(lk, pikepdf.Stream) else bytes(lk)
+        if len(L) < (hival + 1) * 3:
+            return None
+        plte = L[:(hival + 1) * 3]; ct, nc = 3, 1
+    elif str(cs) in ("/DeviceGray", "/CalGray"):
+        ct, nc = 0, 1
+    elif str(cs) in ("/DeviceRGB", "/CalRGB"):
+        ct, nc = 2, 3
+    else:
+        return None
+    raw = im.read_bytes()
+    row = (W * nc * bpc + 7) // 8
+    if len(raw) < row * H:
+        return None
+    sm = im.get("/SMask")
+    if sm is not None:
+        if ct == 3:
+            return None
+        al = sm.read_bytes()
+        if len(al) < W * H:
+            return None
+        import numpy as np
+        c = np.frombuffer(raw[:row * H], np.uint8).reshape(H, W, nc)
+        a = np.frombuffer(al[:W * H], np.uint8).reshape(H, W, 1)
+        px = np.concatenate([c, a], axis=2).reshape(H, W * (nc + 1))
+        rows = np.concatenate([np.zeros((H, 1), np.uint8), px], axis=1).tobytes()
+        ct = 4 if ct == 0 else 6
+    else:
+        mv = memoryview(raw)
+        rows = b"".join(b"\x00" + bytes(mv[y * row:(y + 1) * row]) for y in range(H))
+    ihdr = struct.pack(">IIBBBBB", W, H, bpc, ct, 0, 0, 0)
+    out = b"\x89PNG\r\n\x1a\n" + _chunk(b"IHDR", ihdr)
+    if plte:
+        out += _chunk(b"PLTE", plte)
+    return out + _chunk(b"IDAT", zlib.compress(rows, 9)) + _chunk(b"IEND", b"")
+
+
+def render_png(pdf_bytes, index, want_w):
+    import pypdfium2 as pdfium
+    doc = pdfium.PdfDocument(pdf_bytes)
+    page = doc[index]
+    w, h = page.get_size()
+    scale = min(3.0, max(1.0, (want_w or 1600) / w))
+    bmp = page.render(scale=scale, fill_color=(255, 255, 255, 255))
+    pil = bmp.to_pil()
+    buf = io.BytesIO()
+    pil.save(buf, "PNG", compress_level=9)
+    page.close(); doc.close()
+    return buf.getvalue()
+
+
+def convert_pdf(pdf_bytes, allow_cover=True):
+    pdf = pikepdf.open(io.BytesIO(pdf_bytes))
+    pages = list(pdf.pages)
+    if not pages:
+        raise Strict("PDF sem páginas")
+    pad = max(4, len(str(len(pages))))
+    files, bad, maxw, stats = [], [], 0, {"jpg": 0, "png": 0, "capa": 0}
+    for i, pg in enumerate(pages):
+        r = None
+        try:
+            r = page_image(pg)
+        except Exception:
+            r = None
+        if r is None:
+            bad.append(i)
+            files.append(None)
+            continue
+        data, ext, w = r
+        maxw = max(maxw, w)
+        stats[ext] += 1
+        files.append((f"p{str(i + 1).zfill(pad)}.{ext}", data))
+    if bad:
+        if allow_cover and bad == [0]:
+            files[0] = (f"p{'1'.zfill(pad)}.png", render_png(pdf_bytes, 0, maxw or 1600))
+            stats["capa"] = 1
+        else:
+            raise Strict(f"páginas que não saem idênticas: {', '.join(str(b + 1) for b in bad[:12])}")
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_STORED) as z:
+        for name, data in files:
+            z.writestr(name, data)
+    blob = out.getvalue()
+    # conferência final: mesmo número de páginas
+    if len(zipfile.ZipFile(io.BytesIO(blob)).namelist()) != len(pages):
+        raise Strict("contagem de páginas não bateu")
+    stats["pages"] = len(pages)
+    return blob, stats
+
+
+# ---------------- Acesso ao Drive pelo script da conta Google ----------------
+_tok = {"v": None, "t": 0}
+
+
+def oidc():
+    if _tok["v"] and time.time() - _tok["t"] < 240:
+        return _tok["v"]
+    url = os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"] + "&audience=estante-gas"
+    r = requests.get(url, headers={"Authorization": "Bearer " + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]}, timeout=30)
+    r.raise_for_status()
+    _tok.update(v=r.json()["value"], t=time.time())
+    return _tok["v"]
+
+
+def gas(a, **kw):
+    for n in range(6):
+        try:
+            r = requests.post(GAS_URL, data=json.dumps({"jwt": oidc(), "a": a, **kw}), headers={"Content-Type": "text/plain"}, timeout=330)
+            j = r.json()
+            if j.get("ok"):
+                return j
+            raise RuntimeError(j.get("err") or "erro")
+        except Exception as e:
+            if n == 5:
+                raise
+            print(f"  tentando de novo ({a}): {e}", flush=True)
+            time.sleep(5 * (n + 1))
+
+
+def download(fid, size):
+    parts, pos, CH = [], 0, 24 * 1024 * 1024
+    while pos < size:
+        j = gas("chunk", id=fid, start=pos, len=min(CH, size - pos))
+        b = base64.b64decode(j["b64"])
+        if not b:
+            raise RuntimeError("pedaço vazio")
+        parts.append(b)
+        pos += len(b)
+    data = b"".join(parts)
+    if len(data) != size:
+        raise RuntimeError("tamanho baixado não bate")
+    return data
+
+
+def upload(blob, name, parent):
+    url = gas("upstart", name=name, parent=parent, size=len(blob))["url"]
+    CH, pos = 32 * 1024 * 1024, 0
+    while pos < len(blob):
+        end = min(len(blob), pos + CH)
+        for n in range(6):
+            try:
+                r = requests.put(url, data=blob[pos:end], headers={"Content-Range": f"bytes {pos}-{end - 1}/{len(blob)}"}, timeout=300)
+                if r.status_code >= 500:
+                    raise RuntimeError(str(r.status_code))
+                break
+            except Exception:
+                if n == 5:
+                    raise
+                time.sleep(5 * (n + 1))
+        if r.status_code in (200, 201):
+            return r.json().get("id")
+        if r.status_code != 308:
+            raise RuntimeError(f"envio falhou ({r.status_code})")
+        rg = r.headers.get("Range")
+        pos = int(rg.split("-")[1]) + 1 if rg else end
+    raise RuntimeError("envio incompleto")
+
+
+def main():
+    if not GAS_URL:
+        sys.exit("Falta o endereço do script (GAS_URL).")
+    lst = gas("list", root=ROOT)["files"]
+    todo = [f for f in lst if not f["hasCbz"]]
+    print(f"{len(lst)} PDFs, {len(todo)} para converter", flush=True)
+    ok = kept = err = 0
+    for f in todo:
+        if time.time() - T0 > BUDGET:
+            print("Tempo desta rodada acabou; a próxima continua daqui.", flush=True)
+            break
+        label = " / ".join(f["path"] + [f["name"]])
+        try:
+            data = download(f["id"], int(f["size"]))
+            try:
+                blob, st = convert_pdf(data, ALLOW_COVER)
+            except Strict as e:
+                kept += 1
+                print(f"MANTIDO COMO PDF  {label}: {e}", flush=True)
+                gas("mark", id=f["id"], note=str(e)[:200])
+                continue
+            name = f["name"][:-4] if f["name"].lower().endswith(".pdf") else f["name"]
+            while name.lower().endswith(".pdf"):
+                name = name[:-4]
+            upload(blob, name + ".cbz", f["parent"])
+            gas("move", id=f["id"], parent=f["parent"], path=f["path"])
+            ok += 1
+            print(f"OK  {label}: {st['pages']} pág. ({st['jpg']} JPEG idênticas, {st['png']} PNG mesmos pixels{', capa redesenhada' if st['capa'] else ''})", flush=True)
+        except Exception as e:
+            err += 1
+            print(f"ERRO  {label}: {e}", flush=True)
+    print(f"Fim da rodada: {ok} convertidos, {kept} mantidos como PDF, {err} erros.", flush=True)
+
+
+if __name__ == "__main__":
+    main()
