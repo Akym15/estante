@@ -168,11 +168,33 @@ def page_image(page):
                 return None
     if fl and fl[-1] in ("/DCTDecode", "/DCT") and all(f in ("/ASCII85Decode", "/A85", "/ASCIIHexDecode", "/AHx", "/FlateDecode", "/Fl") for f in fl[:-1]):
         if "/SMask" in im:
+            # foto JPEG com máscara: só aceita se a máscara for opaca, ou só tiver sobras da compressão na beirada (até 8 px)
             sm = im.SMask
-            if "/Matte" in sm or "/Decode" in sm or int(sm.get("/BitsPerComponent", 8)) != 8:
+            if "/Matte" in sm or int(sm.get("/BitsPerComponent", 8)) != 8:
                 return None
-            mb = sm.read_bytes()
-            if len(mb) < int(sm.Width) * int(sm.Height) or mb.count(255) != len(mb):
+            if "/Decode" in sm and [float(x) for x in sm.Decode] != [0.0, 1.0]:
+                return None
+            mw, mh = int(sm.Width), int(sm.Height)
+            sf = sm.get("/Filter")
+            sfl = [str(x) for x in sf] if isinstance(sf, pikepdf.Array) else ([str(sf)] if sf is not None else [])
+            try:
+                if sfl and sfl[-1] in ("/DCTDecode", "/DCT"):
+                    rb = sm.read_raw_bytes()
+                    for f in sfl[:-1]:
+                        if f not in ("/FlateDecode", "/Fl"):
+                            return None
+                        rb = zlib.decompress(rb)
+                    import numpy as np
+                    m = np.asarray(Image.open(io.BytesIO(rb)).convert("L"))
+                else:
+                    import numpy as np
+                    m = np.frombuffer(sm.read_bytes()[:mw * mh], np.uint8).reshape(mh, mw)
+            except Exception:
+                return None
+            if m.shape != (mh, mw):
+                return None
+            E = 8
+            if (m[E:mh - E, E:mw - E] != 255).any():
                 return None
         data = im.read_raw_bytes()
         for f in fl[:-1]:
@@ -382,56 +404,102 @@ def upload(blob, name, parent):
     raise RuntimeError("envio incompleto")
 
 
+CONV_VERSION = "v4"   # muda quando o conversor aprende casos novos: arquivos mantidos antes são tentados de novo
+ROOT_NAMES = {"1pqNl420kwvdILFjgBkKp69n9Zpx7OihY": "Mangás", "1edoqe3A_TIZ6e2cYXnghpDEGOkc9m4v-": "HQs"}
+
+
+def report(p):
+    if DRY_RUN:
+        return
+    try:
+        gas("prog", p=p)
+    except Exception as e:
+        print(f"  (não consegui atualizar o progresso: {e})", flush=True)
+
+
 def main():
     if not GAS_URL:
         sys.exit("Falta o endereço do script (GAS_URL).")
-    lst = gas("list", root=ROOT)["files"]
-    todo = [f for f in lst if not f["hasCbz"]]
-    print(f"{len(lst)} PDFs, {len(todo)} para converter", flush=True)
+    roots = [r for r in ROOT.split(",") if r.strip()]
     ok = kept = err = 0
-    if MAX_FILES:
-        todo = todo[:MAX_FILES]
-    for f in todo:
-        if time.time() - T0 > BUDGET:
-            print("Tempo desta rodada acabou; a próxima continua daqui.", flush=True)
-            break
-        label = " / ".join(f["path"] + [f["name"]])
-        try:
-            data = download(f["id"], int(f["size"]))
+    left = 0
+    st = {"estado": "rodando", "inicio": int(T0), "fases": [], "convertidos": 0, "mantidos": 0, "erros": 0}
+    for ri, root in enumerate(roots):
+        nome = ROOT_NAMES.get(root, "Pasta")
+        lst = gas("list", root=root)["files"]
+        pend = [f for f in lst if not f["hasCbz"]]
+        old_kept = [f for f in pend if f.get("kept") and f["kept"].startswith(CONV_VERSION + "|")]
+        todo = [f for f in pend if f not in old_kept]
+        if MAX_FILES:
+            todo = todo[:MAX_FILES]
+        tb = sum(int(f["size"]) for f in todo)
+        fase = {"nome": nome, "total": len(todo), "feitos": 0, "bytes": tb, "bytesFeitos": 0, "aguardando": len(old_kept)}
+        st["fases"].append(fase)
+        print(f"[{nome}] {len(lst)} PDFs, {len(todo)} para converter, {len(old_kept)} mantidos como PDF", flush=True)
+        report(dict(st, atualizado=int(time.time())))
+        new_kept = []
+        for f in todo:
+            if time.time() - T0 > BUDGET:
+                print("Tempo desta rodada acabou; a próxima continua daqui.", flush=True)
+                break
+            label = " / ".join(f["path"] + [f["name"]])
+            st["atual"] = " / ".join(f["path"][1:3]) or nome   # só a obra (o endereço do progresso é público)
             try:
-                blob, st = convert_pdf(data, ALLOW_COVER)
-            except Strict as e:
-                kept += 1
-                print(f"MANTIDO COMO PDF  {label}: {e}", flush=True)
-                if not DRY_RUN:
-                    gas("mark", id=f["id"], note=str(e)[:200])
-                continue
-            if len(blob) > int(f["size"]) * 1.4:
-                kept += 1
-                print(f"MANTIDO COMO PDF  {label}: o .cbz ficaria bem maior", flush=True)
-                continue
-            if DRY_RUN:
+                data = download(f["id"], int(f["size"]))
+                try:
+                    blob, s2 = convert_pdf(data, ALLOW_COVER)
+                except Strict as e:
+                    kept += 1
+                    new_kept.append(f["name"])
+                    print(f"MANTIDO COMO PDF  {label}: {e}", flush=True)
+                    if not DRY_RUN:
+                        gas("mark", id=f["id"], note=(CONV_VERSION + "|" + str(e))[:200])
+                    continue
+                if len(blob) > int(f["size"]) * 1.4:
+                    kept += 1
+                    new_kept.append(f["name"])
+                    print(f"MANTIDO COMO PDF  {label}: o .cbz ficaria bem maior", flush=True)
+                    if not DRY_RUN:
+                        gas("mark", id=f["id"], note=CONV_VERSION + "|cbz maior")
+                    continue
+                info = f"{s2['pages']} pág. ({s2['jpg']} JPEG idênticas, {s2['png']} PNG mesmos pixels{', capa redesenhada' if s2['capa'] else ''})"
+                if DRY_RUN:
+                    ok += 1
+                    print(f"TESTE OK  {label}: {info} · {len(blob)} bytes · nada enviado", flush=True)
+                    continue
+                name = f["name"]
+                while name.lower().endswith(".pdf"):
+                    name = name[:-4]
+                upload(blob, name + ".cbz", f["parent"])
+                gas("move", id=f["id"], parent=f["parent"], path=f["path"])
                 ok += 1
-                print(f"TESTE OK  {label}: {st['pages']} pág. ({st['jpg']} JPEG idênticas, {st['png']} PNG mesmos pixels{', capa redesenhada' if st['capa'] else ''}) · {len(blob)} bytes · nada enviado", flush=True)
-                continue
-            name = f["name"][:-4] if f["name"].lower().endswith(".pdf") else f["name"]
-            while name.lower().endswith(".pdf"):
-                name = name[:-4]
-            upload(blob, name + ".cbz", f["parent"])
-            gas("move", id=f["id"], parent=f["parent"], path=f["path"])
-            ok += 1
-            print(f"OK  {label}: {st['pages']} pág. ({st['jpg']} JPEG idênticas, {st['png']} PNG mesmos pixels{', capa redesenhada' if st['capa'] else ''})", flush=True)
-        except Exception as e:
-            if "fora da Biblioteca" in str(e):
-                print(f"PULADO  {label}: o arquivo saiu da pasta durante a rodada", flush=True)
-                continue
-            err += 1
-            print(f"ERRO  {label}: {e}", flush=True)
+                print(f"OK  {label}: {info}", flush=True)
+            except Exception as e:
+                if "fora da Biblioteca" in str(e):
+                    print(f"PULADO  {label}: o arquivo saiu da pasta durante a rodada", flush=True)
+                else:
+                    err += 1
+                    print(f"ERRO  {label}: {e}", flush=True)
+            finally:
+                fase["feitos"] += 1
+                fase["bytesFeitos"] += int(f["size"])
+                st.update(convertidos=ok, mantidos=kept, erros=err)
+                report(dict(st, atualizado=int(time.time())))
+        fase["aguardando"] += len(new_kept)
+        left = fase["total"] - fase["feitos"]
+        if left > 0:
+            break   # tempo acabou: a próxima rodada continua nesta mesma pasta
+        if fase["aguardando"] and ri + 1 < len(roots):
+            print(f"[{nome}] ainda há {fase['aguardando']} arquivo(s) mantidos como PDF; a próxima pasta espera estes ficarem 100%.", flush=True)
+            st["bloqueado"] = f"{nome}: {fase['aguardando']} arquivo(s) aguardando decisão"
+            break
+    st.pop("atual", None)
+    st.update(estado="fim" if left == 0 else "continua", convertidos=ok, mantidos=kept, erros=err)
+    report(dict(st, atualizado=int(time.time())))
     print(f"Fim da rodada: {ok} convertidos, {kept} mantidos como PDF, {err} erros.", flush=True)
-    left = len(todo) - ok - kept
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
-            fh.write(f"left={0 if (DRY_RUN or MAX_FILES) else (left if (ok or kept) else 0)}\n")
+            fh.write(f"left={0 if (DRY_RUN or MAX_FILES) else left}\n")
 
 
 if __name__ == "__main__":

@@ -15,6 +15,7 @@ function doPost(e) {
     else if (q.a === 'chunk') r = chunk(q.id, +q.start, +q.len);
     else if (q.a === 'upstart') r = upStart(q.name, q.parent, +q.size);
     else if (q.a === 'move') r = moveOriginal(q.id, q.parent, q.path || []);
+    else if (q.a === 'prog') { PropertiesService.getScriptProperties().setProperty('prog', JSON.stringify(q.p || {}).slice(0, 8000)); r = {}; }
     else if (q.a === 'mark') { assertInLib(q.id, true); PropertiesService.getScriptProperties().setProperty('m_' + q.id, String(q.note || '').slice(0, 200)); r = {}; }
     else throw new Error('ação desconhecida');
     return out(Object.assign({ ok: true }, r));
@@ -22,7 +23,10 @@ function doPost(e) {
     return out({ ok: false, err: String(err && err.message || err) });
   }
 }
-function doGet() { return out({ ok: true, info: 'Conversor da Biblioteca' }); }
+function doGet() {
+  let p = null; try { p = JSON.parse(PropertiesService.getScriptProperties().getProperty('prog') || 'null'); } catch (e) {}
+  return out({ ok: true, info: 'Conversor da Biblioteca', prog: p });
+}
 function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 /* ---------- Assinatura do GitHub (OIDC, RS256) ---------- */
@@ -95,9 +99,8 @@ function listPdfs(root) {
     const fi = folder.getFiles();
     while (fi.hasNext()) { const f = fi.next(); const nm = f.getName(); names[nm.toLowerCase()] = 1; if (/\.pdf$/i.test(nm)) pdfs.push(f); }
     for (const f of pdfs) {
-      if (props['m_' + f.getId()]) continue;
       const base = f.getName().replace(/(\.pdf)+$/i, '');
-      files.push({ id: f.getId(), name: f.getName(), size: f.getSize(), parent: folder.getId(), path: path, hasCbz: !!names[(base + '.cbz').toLowerCase()] });
+      files.push({ id: f.getId(), name: f.getName(), size: f.getSize(), parent: folder.getId(), path: path, hasCbz: !!names[(base + '.cbz').toLowerCase()], kept: props['m_' + f.getId()] || '' });
     }
     const sub = folder.getFolders();
     const subs = []; while (sub.hasNext()) subs.push(sub.next());

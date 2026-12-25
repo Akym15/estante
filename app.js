@@ -1,4 +1,4 @@
-const APPV='2026-12-25a';
+const APPV='2026-12-25b';
 const pdfReady=()=>Promise.race([window.__pdfReady||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
 const PDFX={wasmUrl:new URL('./',location.href).href,isEvalSupported:false};
 
@@ -543,7 +543,22 @@ ${extra.length?`<section class="card"><h2 class="cap">Também na sua pasta</h2><
 if(online())queueCovers(ws.map(w=>w.vols&&w.vols[0]).filter(Boolean),1)}
 
 function render(){const v=(location.hash.slice(1)||'dashboard');document.querySelectorAll('[data-nav]').forEach(a=>a.classList.toggle('on',a.dataset.nav===v));
-if(v==='biblioteca')lib();else if(v==='notas')notas();else if(v==='guia')guia();else if(v==='recap')recap();else if(v==='config')config();else dash();offl();if(U.rd)reader()}
+if(v==='biblioteca')lib();else if(v==='notas')notas();else if(v==='guia')guia();else if(v==='recap')recap();else if(v==='config')config();else dash();offl();roboBar();if(U.rd)reader()}
+/* Progresso do robô conversor (roda no GitHub; aqui só acompanha). O endereço é o mesmo do script da conta Google. */
+const ROBO_URL='https://script.google.com/macros/s/AKfycbylroX6lxjeKrQaCe3yTaoZcPr1XDkVJXVjgT_HfHy--STp0yx9rdLDcMHmYuiKfltLVQ/exec';
+let ROBO=null,roboT=0,roboBusy=false;
+async function roboFetch(force){if(roboBusy||(!force&&Date.now()-roboT<25000))return;roboBusy=true;try{const j=await fetch(ROBO_URL,{cache:'no-store'}).then(r=>r.json());ROBO=j&&j.prog||null;roboT=Date.now();roboBar()}catch(e){}finally{roboBusy=false}}
+function roboBar(){const v=(location.hash.slice(1)||'dashboard');const show=v==='biblioteca'||(v==='config'&&U.ctab==='drive');let el=document.getElementById('robo');if(!show){if(el)el.remove();return}
+ if(Date.now()-roboT>25000)roboFetch();const p=ROBO;if(!p){if(el)el.remove();return}
+ const now=Date.now()/1000,age=now-(p.atualizado||0),fases=p.fases||[],f=fases[fases.length-1]||{};
+ const live=(p.estado==='rodando'&&age<1200)||(p.estado==='continua'&&age<900);
+ const pct=f.bytes?Math.min(1,(f.bytesFeitos||0)/f.bytes):0;
+ const ago=s=>s<90?'agora há pouco':s<3600?`há ${Math.round(s/60)} min`:s<86400?`há ${Math.round(s/3600)} h`:`há ${Math.round(s/86400)} dias`;
+ let eta='';if(live&&f.bytesFeitos>0&&p.inicio){const el2=now-p.inicio;const r=(f.bytes-f.bytesFeitos)*el2/f.bytesFeitos/60;eta=r<1?' · falta menos de 1 min':r<60?` · faltam ~${Math.round(r)} min`:` · faltam ~${Math.floor(r/60)} h ${Math.round(r%60)} min`}
+ const html=live?`<div class="rb-h"><b>Robô convertendo ${esc(f.nome||'')}</b><span>${(pct*100).toFixed(0)}%</span></div><div class="rb-bar"><i style="width:${(pct*100).toFixed(1)}%"></i></div><div class="small">${f.feitos||0} de ${f.total||0} arquivos${p.atual?' · agora: '+esc(p.atual):''}${eta}${p.estado==='continua'?' · trocando de rodada, continua sozinho':''}</div>`
+  :`<div class="rb-h"><b>Robô conversor</b><span class="small">última rodada ${ago(age)}</span></div><div class="small">${p.convertidos||0} convertidos${p.mantidos?` · ${p.mantidos} mantidos como PDF`:''}${p.erros?` · ${p.erros} com erro`:''} · confere o Drive a cada 3 horas${p.bloqueado?`<br>HQs esperando os mangás ficarem 100%: ${esc(p.bloqueado)}`:''}</div>`;
+ if(!el){el=document.createElement('div');el.id='robo';el.className='card robo'}const main=$('main');if(el.parentNode!==main||main.firstChild!==el)main.prepend(el);el.innerHTML=html;el.classList.toggle('live',live)}
+setInterval(()=>{if(document.visibilityState==='visible')roboFetch()},30000);
 
 /* Animação ao abrir: o volume sai da estante como se fosse pego na mão e fica na tela enquanto carrega.
    Quando o volume está pronto, a capa abre mostrando as páginas de verdade e vira o leitor. Não mexe no carregamento. */
