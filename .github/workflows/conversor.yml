@@ -8,6 +8,14 @@ on:
         description: 'ID da pasta do Drive (padrão: Mangás)'
         required: false
         default: '1pqNl420kwvdILFjgBkKp69n9Zpx7OihY'
+      dry_run:
+        description: 'Só testar (não envia nem move nada)'
+        required: false
+        default: '0'
+      max_files:
+        description: 'Limite de arquivos nesta rodada (0 = todos)'
+        required: false
+        default: '0'
 permissions:
   id-token: write
   contents: read
@@ -41,6 +49,8 @@ jobs:
           ROOT_ID: ${{ github.event.inputs.root || '1pqNl420kwvdILFjgBkKp69n9Zpx7OihY' }}
           BUDGET_MIN: '320'
           ALLOW_COVER: '1'
+          DRY_RUN: ${{ github.event.inputs.dry_run || '0' }}
+          MAX_FILES: ${{ github.event.inputs.max_files || '0' }}
         run: python tools/convert.py
       - name: Continuar na próxima rodada se ainda faltar
         if: steps.cfg.outputs.skip != '1' && steps.conv.outputs.left != '0' && steps.conv.outputs.left != ''

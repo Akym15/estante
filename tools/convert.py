@@ -16,6 +16,8 @@ GAS_URL = os.environ.get("GAS_URL", "")
 ROOT = os.environ.get("ROOT_ID", "")
 BUDGET = float(os.environ.get("BUDGET_MIN", "320")) * 60
 ALLOW_COVER = os.environ.get("ALLOW_COVER", "1") == "1"
+DRY_RUN = os.environ.get("DRY_RUN", "") == "1"      # só testa: baixa e converte, não envia nem move nada
+MAX_FILES = int(os.environ.get("MAX_FILES", "0") or 0)
 T0 = time.time()
 
 
@@ -372,6 +374,8 @@ def main():
     todo = [f for f in lst if not f["hasCbz"]]
     print(f"{len(lst)} PDFs, {len(todo)} para converter", flush=True)
     ok = kept = err = 0
+    if MAX_FILES:
+        todo = todo[:MAX_FILES]
     for f in todo:
         if time.time() - T0 > BUDGET:
             print("Tempo desta rodada acabou; a próxima continua daqui.", flush=True)
@@ -384,7 +388,16 @@ def main():
             except Strict as e:
                 kept += 1
                 print(f"MANTIDO COMO PDF  {label}: {e}", flush=True)
-                gas("mark", id=f["id"], note=str(e)[:200])
+                if not DRY_RUN:
+                    gas("mark", id=f["id"], note=str(e)[:200])
+                continue
+            if len(blob) > int(f["size"]) * 1.4:
+                kept += 1
+                print(f"MANTIDO COMO PDF  {label}: o .cbz ficaria bem maior", flush=True)
+                continue
+            if DRY_RUN:
+                ok += 1
+                print(f"TESTE OK  {label}: {st['pages']} pág. ({st['jpg']} JPEG idênticas, {st['png']} PNG mesmos pixels{', capa redesenhada' if st['capa'] else ''}) · {len(blob)} bytes · nada enviado", flush=True)
                 continue
             name = f["name"][:-4] if f["name"].lower().endswith(".pdf") else f["name"]
             while name.lower().endswith(".pdf"):
@@ -400,7 +413,7 @@ def main():
     left = len(todo) - ok - kept
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
-            fh.write(f"left={left if (ok or kept) else 0}\n")
+            fh.write(f"left={0 if (DRY_RUN or MAX_FILES) else (left if (ok or kept) else 0)}\n")
 
 
 if __name__ == "__main__":
