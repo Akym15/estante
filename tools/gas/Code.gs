@@ -29,7 +29,7 @@ function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setM
 function bytes(sb) { const u = new Array(sb.length); for (let i = 0; i < sb.length; i++) u[i] = sb[i] & 255; return u; }
 function b64u(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return bytes(Utilities.base64Decode(s)); }
 function big(arr) { let h = '0x'; for (const b of arr) h += (b < 16 ? '0' : '') + b.toString(16); return BigInt(h); }
-function modPow(b, e, m) { let r = 1n; b %= m; while (e > 0n) { if (e & 1n) r = r * b % m; e >>= 1n; b = b * b % m; } return r; }
+function modPow(b, e, m) { let r = BigInt(1); b %= m; while (e > BigInt(0)) { if (e & BigInt(1)) r = r * b % m; e >>= BigInt(1); b = b * b % m; } return r; }
 function jwks() {
   const c = CacheService.getScriptCache(); const k = c.get('jwks');
   if (k) return JSON.parse(k);
