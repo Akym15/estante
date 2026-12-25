@@ -103,9 +103,22 @@ def ahx(b):
 def page_image(page):
     """(bytes, ext, largura) idênticos ao original, ou None."""
     po = page.obj
-    rot = inherited(po, "/Rotate")
-    if rot is not None and int(rot) % 360 != 0:
-        return None
+    rot = int(inherited(po, "/Rotate") or 0) % 360
+    swap = False
+    if rot:
+        # página girada pelo PDF com o desenho girado de volta: fica em pé, igual à foto
+        b0 = inherited(po, "/CropBox") or inherited(po, "/MediaBox")
+        ops = pikepdf.parse_content_stream(page)
+        if not ops or str(ops[0][1]) != "cm" or b0 is None:
+            return None
+        v = [float(x) for x in ops[0][0]]
+        W0, H0 = abs(float(b0[2]) - float(b0[0])), abs(float(b0[3]) - float(b0[1]))
+        if rot == 90 and v[:4] == [0, 1, -1, 0] and abs(v[4] - W0) < 0.5 and v[5] == 0:
+            swap = True
+        elif rot == 270 and v[:4] == [0, -1, 1, 0] and v[4] == 0 and abs(v[5] - H0) < 0.5:
+            swap = True
+        else:
+            return None
     res = inherited(po, "/Resources")
     try:
         xo = single_draw(page, res)
@@ -134,6 +147,8 @@ def page_image(page):
     box = inherited(po, "/CropBox") or inherited(po, "/MediaBox")
     if box is not None and len(box) == 4:
         bw, bh = abs(float(box[2]) - float(box[0])), abs(float(box[3]) - float(box[1]))
+        if swap:
+            bw, bh = bh, bw
         if bh and abs(W / H - bw / bh) / (bw / bh) > 0.06:
             # imagem menor que a página (ex.: página dupla deitada com faixas brancas): aceita se não estiver distorcida
             cms = [[float(x) for x in o_] for ow in owners for o_, op in pikepdf.parse_content_stream(ow) if str(op) == "cm"]
@@ -142,7 +157,12 @@ def page_image(page):
                 return None
     if fl and fl[-1] in ("/DCTDecode", "/DCT") and all(f in ("/ASCII85Decode", "/A85", "/ASCIIHexDecode", "/AHx", "/FlateDecode", "/Fl") for f in fl[:-1]):
         if "/SMask" in im:
-            return None
+            sm = im.SMask
+            if "/Matte" in sm or "/Decode" in sm or int(sm.get("/BitsPerComponent", 8)) != 8:
+                return None
+            mb = sm.read_bytes()
+            if len(mb) < int(sm.Width) * int(sm.Height) or mb.count(255) != len(mb):
+                return None
         data = im.read_raw_bytes()
         for f in fl[:-1]:
             data = a85(data) if f in ("/ASCII85Decode", "/A85") else zlib.decompress(data) if f in ("/FlateDecode", "/Fl") else ahx(data)
