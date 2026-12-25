@@ -1,4 +1,4 @@
-const APPV='2026-12-25h';
+const APPV='2026-12-25i';
 const pdfReady=()=>Promise.race([window.__pdfReady||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
 const PDFX={wasmUrl:new URL('./',location.href).href,isEvalSupported:false};
 
@@ -405,7 +405,7 @@ const r=$('reader');r.innerHTML=`<div class="rtop"><button data-act="rclose">←
 r.classList.add('show');$('rs').oninput=e=>{go(+e.target.value)}}
 function record(n){const o=U.rd;if(!o)return;const w=W(o.id);const tot=o.total||w.pp;o.pg=Math.max(1,Math.min(tot,n));
 if(w.k==='livro'){S.prog[w.id]={pg:Math.round(o.pg/tot*w.pp)};if(o.pg>=tot&&!o.logged){o.logged=1;S.log.push({t:w.t,pp:w.pp,d:today(),k:'livro',r:S.rate[w.id]||0})}}
-else{const p=S.prog[w.id]||(S.prog[w.id]={v:o.v,p:0,read:0,done:[]});if(o.v>p.v&&o.pg>1)p.v=o.v;
+else{const p=S.prog[w.id]||(S.prog[w.id]={v:o.v,p:0,read:0,done:[]});p.at=Date.now();if(o.v>p.v&&o.pg>1)p.v=o.v;
 if(p.v===o.v){p.p=Math.round(o.pg/tot*100);p.pg=o.pg;const vs=vlist(w);const nx=vs.find(x=>x>o.v);
 if(o.pg>=tot&&!o.logged){o.logged=1;markDone(w,o.v);S.log.push({t:w.t+' '+unit(w)+' '+o.v,pp:tot,d:today(),k:w.k});if(nx){p.v=nx;p.p=0;p.pg=0}}}}save()}
 function go(n,anim){const o=U.rd;if(!o)return;const pg0=o.pg;record(n);if(o.doc){o.endScreen=false;if(isWeb(o.mode)){const el=document.querySelector(`[data-pn="${o.pg}"]`);if(el)$('stg').scrollTop=el.offsetTop-$('stg').offsetTop;updateBars()}else drawPages(anim)}else reader()}
@@ -556,8 +556,8 @@ if(v==='biblioteca')lib();else if(v==='notas')notas();else if(v==='guia')guia();
 /* Progresso do robô conversor (roda no GitHub; aqui só acompanha). O endereço é o mesmo do script da conta Google. */
 const ROBO_URL='https://script.google.com/macros/s/AKfycbylroX6lxjeKrQaCe3yTaoZcPr1XDkVJXVjgT_HfHy--STp0yx9rdLDcMHmYuiKfltLVQ/exec';
 let ROBO=null,roboT=0,roboBusy=false;
-async function roboFetch(force){if(roboBusy||(!force&&Date.now()-roboT<25000))return;roboBusy=true;try{const j=await fetch(ROBO_URL,{cache:'no-store'}).then(r=>r.json());ROBO=j&&j.prog||null;roboT=Date.now();roboBar()}catch(e){}finally{roboBusy=false}}
-function roboBar(){const v=(location.hash.slice(1)||'dashboard');const show=v==='biblioteca'||(v==='config'&&U.ctab==='drive');let el=document.getElementById('robo');if(!show){if(el)el.remove();return}
+async function roboFetch(force){if(roboBusy||(!force&&Date.now()-roboT<25000))return;roboBusy=true;try{const j=await fetch(ROBO_URL,{cache:'no-store'}).then(r=>r.json());ROBO=j&&j.prog||null;roboT=Date.now();roboBar();const p=ROBO;if(p&&p.estado==='fim'&&p.convertidos>0&&p.atualizado*1000>(S.cfg.scanned||0)&&online()&&!U.scan&&!U.rd&&S.cfg.rootId){S.cfg.scanned=Date.now();saveLocal();scan()}}catch(e){}finally{roboBusy=false}}
+function roboBar(){const v=(location.hash.slice(1)||'dashboard');const show=v==='config'&&U.ctab==='drive';let el=document.getElementById('robo');if(!show){if(el)el.remove();return}
  if(Date.now()-roboT>25000)roboFetch();const p=ROBO;if(!p){if(el)el.remove();return}
  const now=Date.now()/1000,age=now-(p.atualizado||0),fases=p.fases||[],f=fases[fases.length-1]||{};
  const live=(p.estado==='rodando'&&age<1200)||(p.estado==='continua'&&age<900);
@@ -565,7 +565,7 @@ function roboBar(){const v=(location.hash.slice(1)||'dashboard');const show=v===
  const ago=s=>s<90?'agora há pouco':s<3600?`há ${Math.round(s/60)} min`:s<86400?`há ${Math.round(s/3600)} h`:`há ${Math.round(s/86400)} dias`;
  let eta='';if(live&&f.bytesFeitos>0&&p.inicio){const el2=now-p.inicio;const r=(f.bytes-f.bytesFeitos)*el2/f.bytesFeitos/60;eta=r<1?' · falta menos de 1 min':r<60?` · faltam ~${Math.round(r)} min`:` · faltam ~${Math.floor(r/60)} h ${Math.round(r%60)} min`}
  const html=live?`<div class="rb-h"><b>Robô convertendo ${esc(f.nome||'')}</b><span>${(pct*100).toFixed(0)}%</span></div><div class="rb-bar"><i style="width:${(pct*100).toFixed(1)}%"></i></div><div class="small">${f.feitos||0} de ${f.total||0} arquivos${p.atual?' · agora: '+esc(p.atual):''}${eta}${p.estado==='continua'?' · trocando de rodada, continua sozinho':''}</div>`
-  :`<div class="rb-h"><b>Robô conversor</b><span class="small">última rodada ${ago(age)}</span></div><div class="small">${p.convertidos||0} convertidos${p.mantidos?` · ${p.mantidos} mantidos como PDF`:''}${p.erros?` · ${p.erros} com erro`:''} · confere o Drive a cada 3 horas${p.bloqueado?`<br>HQs esperando os mangás ficarem 100%: ${esc(p.bloqueado)}`:''}</div>`;
+  :`<div class="rb-h"><b>Robô conversor · ${p.estado==='fim'&&!(fases.some(x=>x.total>x.feitos))?'em dia, aguardando arquivos novos':'parado'}</b><span class="small">última verificação ${ago(age)}</span></div><div class="small">${p.convertidos||0} convertidos${p.mantidos?` · ${p.mantidos} mantidos como PDF`:''}${p.erros?` · ${p.erros} com erro`:''} · confere o Drive a cada 3 horas${p.bloqueado?`<br>HQs esperando os mangás ficarem 100%: ${esc(p.bloqueado)}`:''}</div>`;
  if(!el){el=document.createElement('div');el.id='robo';el.className='card robo'}const main=$('main');if(el.parentNode!==main||main.firstChild!==el)main.prepend(el);el.innerHTML=html;el.classList.toggle('live',live)}
 setInterval(()=>{if(document.visibilityState==='visible')roboFetch()},30000);
 
@@ -584,21 +584,21 @@ document.body.appendChild(fx);const bk=fx.querySelector('.bk'),inn=fx.querySelec
 fx.animate([{background:'rgba(8,5,5,.55)'},{background:'rgba(8,5,5,.93)'}],{duration:420,fill:'forwards'});
 let arrived=!r0;
 if(r0&&r0.width){const sx=r0.width/Wd,sy=r0.height/H,dx=r0.left-cx,dy=r0.top-cy;
- bk.animate([{transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`},{transform:`translate(${dx}px,${dy-16}px) scale(${sx*1.1},${sy*1.1}) rotateX(12deg) rotateZ(-3deg)`,offset:.3},{transform:'translate(0,0) scale(1) rotateX(0) rotateZ(0)'}],{duration:780,easing:'cubic-bezier(.25,.8,.25,1)'}).onfinish=()=>{arrived=true}}
+ bk.animate([{transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`},{transform:`translate(${dx}px,${dy-16}px) scale(${sx*1.1},${sy*1.1}) rotateX(12deg) rotateZ(-3deg)`,offset:.3},{transform:'translate(0,0) scale(1) rotateX(0) rotateZ(0)'}],{duration:340,easing:'cubic-bezier(.25,.8,.25,1)'}).onfinish=()=>{arrived=true}}
 // enquanto carrega: o volume fica "na mão", balançando de leve
-let float=null;setTimeout(()=>{float=inn.animate([{transform:'translateY(0) rotateY(0deg) rotateZ(0deg)'},{transform:'translateY(-7px) rotateY(-7deg) rotateZ(.6deg)'},{transform:'translateY(0) rotateY(0deg) rotateZ(0deg)'}],{duration:2600,iterations:Infinity,easing:'ease-in-out'})},r0?780:0);
+let float=null;setTimeout(()=>{float=inn.animate([{transform:'translateY(0) rotateY(0deg) rotateZ(0deg)'},{transform:'translateY(-7px) rotateY(-7deg) rotateZ(.6deg)'},{transform:'translateY(0) rotateY(0deg) rotateZ(0deg)'}],{duration:2600,iterations:Infinity,easing:'ease-in-out'})},r0?340:0);
 const msg=fx.querySelector('.bk-msg');const o=U.rd;let ending=false;
-const out=()=>fx.animate([{opacity:1},{opacity:0}],{duration:320,fill:'forwards'}).onfinish=()=>fx.remove();
-const finish=async ok=>{ending=true;clearInterval(tick);let ps=[];await sleep(60);const two=o&&(o.shown!=null?o.shown>1:spreadOn());if(ok&&U.rd===o&&o&&o.doc)ps=await docPages(o.doc,o.pg||1,two?2:1);else if(ok&&o&&o.prevUrl)ps=[o.prevUrl];
+const out=()=>fx.animate([{opacity:1},{opacity:0}],{duration:180,fill:'forwards'}).onfinish=()=>fx.remove();
+const finish=async ok=>{ending=true;clearInterval(tick);let ps=[];const two=o&&(o.shown!=null?o.shown>1:spreadOn());if(ok&&U.rd===o&&o&&o.doc)ps=await docPages(o.doc,o.pg||1,two?2:1);else if(ok&&o&&o.prevUrl)ps=[o.prevUrl];
  if(!ps.length){out();return}
  const rtl=o.mode==='rtl';pgR.style.backgroundImage=`url('${ps[rtl&&ps[1]?1:0]}')`;if(ps[1])cv.querySelector('.b').style.backgroundImage=`url('${ps[rtl?0:1]}')`;
  if(float)float.cancel();
- bk.animate([{transform:'translateX(0)'},{transform:`translateX(${Wd/2}px)`}],{duration:620,easing:'cubic-bezier(.3,.7,.2,1)',fill:'forwards'});
- cv.animate([{transform:'rotateY(0deg)'},{transform:'rotateY(-178deg)'}],{duration:680,easing:'cubic-bezier(.35,.6,.25,1)',fill:'forwards'}).onfinish=()=>{
-  const sc=two?Math.min(innerWidth/(Wd*2),innerHeight/H):Math.min(innerWidth/Wd,innerHeight/H);bk.animate([{transform:`translateX(${Wd/2}px)`},{transform:`translateX(${two?Wd/2*sc:0}px) translateY(${innerHeight/2-cy-H/2}px) scale(${sc})`}],{duration:380,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
-  fx.animate([{opacity:1},{opacity:1,offset:.55},{opacity:0}],{duration:480,fill:'forwards'}).onfinish=()=>fx.remove()}};
+ bk.animate([{transform:'translateX(0)'},{transform:`translateX(${Wd/2}px)`}],{duration:300,easing:'cubic-bezier(.3,.7,.2,1)',fill:'forwards'});
+ cv.animate([{transform:'rotateY(0deg)'},{transform:'rotateY(-178deg)'}],{duration:320,easing:'cubic-bezier(.35,.6,.25,1)',fill:'forwards'}).onfinish=()=>{
+  const sc=two?Math.min(innerWidth/(Wd*2),innerHeight/H):Math.min(innerWidth/Wd,innerHeight/H);bk.animate([{transform:`translateX(${Wd/2}px)`},{transform:`translateX(${two?Wd/2*sc:0}px) translateY(${innerHeight/2-cy-H/2}px) scale(${sc})`}],{duration:220,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
+  fx.animate([{opacity:1},{opacity:1,offset:.4},{opacity:0}],{duration:260,fill:'forwards'}).onfinish=()=>fx.remove()}};
 const tick=setInterval(()=>{if(ending)return;const l=$('rload');const txt=l?l.textContent:'';if(l&&/%|MB/.test(txt))msg.textContent=txt;
- const err=l&&/não|Não|erro|Erro|Sem internet|expir/.test(txt);if(U.rd!==o||err){finish(false);return}if((!l||(o&&o.prevUrl))&&arrived&&Date.now()-t0>900)finish(true)},100)}
+ const err=l&&/não|Não|erro|Erro|Sem internet|expir/.test(txt);if(U.rd!==o||err){finish(false);return}const ready=!l||(o&&o.prevUrl);if(ready&&Date.now()-t0<500&&o&&o.view){ending=true;clearInterval(tick);out();return}/* página já guardada: só some o efeito */if(ready&&arrived&&Date.now()-t0>350)finish(true)},50)}
 document.addEventListener('pointerdown',e=>{if(!U.sheet)return;const sh=$('rsheet');if(!sh||sh.hidden){U.sheet=false;return}if(sh.contains(e.target)||e.target.closest('[data-act=rsheet]'))return;sh.hidden=true;U.sheet=false;U.shClosed=Date.now()},true);
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,id=t.dataset.id,v=t.dataset.v;
 if(a==='star'){S.rate[id]=+t.dataset.n;save();render()}
@@ -629,7 +629,7 @@ else if(a==='back'){U.series=null;U.svol=null;render()}
 else if(a==='svol'){U.svol=v||null;U.more=999;render();scrollTo(0,0)}
 else if(a==='cont'){const w=W(id);if(w.src==='kindle'){U.series=id;location.hash==='#biblioteca'?render():location.hash='biblioteca'}else{ensureTok();const p=S.prog[id];U.rmode=modeFor(w);U.rd=w.k==='livro'?{id,v:1,pg:Math.max(1,p.pg||1)}:{id,v:p.v,pg:Math.max(1,p.pg||Math.round(p.p/100*w.pp))};reader();bookFx(t,w,U.rd.v)}}
 else if(a==='read'){const w=W(id);const p=S.prog[id];const vv=+v;ensureTok();U.rmode=modeFor(w);U.rd=w.k==='livro'?{id,v:1,pg:Math.max(1,(p&&p.pg)||1)}:{id,v:vv,pg:p&&p.v===vv?Math.max(1,p.pg||Math.round(p.p/100*w.pp)):1};const r=$('reader');r.dataset.mode='';reader();bookFx(t,w,U.rd.v)}
-else if(a==='rclose'){U.rd=null;reader();render()}
+else if(a==='rclose'){U.rd=null;reader();render();setTimeout(warmReading,2500)}
 else if(a==='rmode'){U.rmode=v;$('reader').dataset.mode='';reader()}
 else if(a==='rz'){const step=rstep();const fwd=(U.rmode==='rtl'||U.rmode==='manga')?v==='l':v==='r';go(U.rd.pg+(fwd?step:-step))}
 else if(a==='dl'){ensureTok();dl(id,+v);if(U.rd&&U.rd.doc)updateBars()}
@@ -685,7 +685,7 @@ const online=()=>tok&&Date.now()<tokExp-60000;
 function tokSave(){try{localStorage.setItem('estante-tok',JSON.stringify({t:tok,e:tokExp}))}catch(e){}}
 function tokLoad(){try{const j=JSON.parse(localStorage.getItem('estante-tok')||'null');if(j&&j.t&&j.e>Date.now()+90000){tok=j.t;tokExp=j.e;return true}}catch(e){}return false}
 /* Depois de conectar: sincroniza progresso e capas; só relê o Drive inteiro se a última leitura tiver mais de 12 horas */
-function afterLogin(){if(U.logged)return;U.logged=1;syncPull().then(()=>{applyTheme();render();packPull().finally(wantFileCovers);if(S.cfg.rootId&&(!S.cfg.scanned||Date.now()-S.cfg.scanned>12*3600000||(S.lib||[]).some(w=>w.src==='drive'&&w.top==null)))scan()})}
+function afterLogin(){if(U.logged)return;U.logged=1;syncPull().then(()=>{applyTheme();render();setTimeout(warmReading,4000);setTimeout(()=>roboFetch(true),2500);packPull().finally(wantFileCovers);if(S.cfg.rootId&&(!S.cfg.scanned||Date.now()-S.cfg.scanned>12*3600000||(S.lib||[]).some(w=>w.src==='drive'&&w.top==null)))scan()})}
 async function gd(path,opt={},retry){const t=await token();const r=await fetch((path.startsWith('http')?'':'https://www.googleapis.com/drive/v3/')+path,{...opt,headers:{Authorization:'Bearer '+t,...(opt.headers||{})}});
 if(r.status===401&&!retry){tok=null;return gd(path,opt,1)}if(!r.ok)throw new Error('Drive respondeu '+r.status);return r}
 async function listQ(q,extra=''){let out=[],pt='';do{const r=await gd(`files?q=${encodeURIComponent(q)}&fields=nextPageToken,files(id,name,mimeType,size,modifiedTime)&pageSize=1000&orderBy=name${extra}${pt?'&pageToken='+pt:''}`);const j=await r.json();out=out.concat(j.files||[]);pt=j.nextPageToken}while(pt);return out}
@@ -1073,11 +1073,21 @@ async function zipIndex(vol,hi=true){const c=zcdGet(vol.id);if(c&&c.length)retur
 const cd=e.off>=base?tail.subarray(e.off-base,e.off-base+e.size):await rd(e.off,e.off+e.size);const es=pageSort(zipParseCD(cd)).map(f=>({name:f.name,off:f.off,csize:f.csize,method:f.method}));if(!es.length)throw new Error('sem imagens');zcdPut(vol.id,es);return es}
 /* Depois de abrir um volume, já guarda o índice do próximo (um pedido pequeno), para ele abrir mais rápido */
 function nextIdx(o){try{if(U.rd!==o)return;const w=W(o.id);if(!w||!w.vols)return;const vs=w.vols.filter(x=>x.v>o.v&&x.arc&&!x.zip).sort((a,b)=>a.v-b.v);const nv=vs[0];if(nv&&nv.size&&!zcdGet(nv.id))zipIndex(nv,false).catch(()=>{})}catch(e){}}
+/* Cache das páginas de abertura neste aparelho: a 1ª página (e a página onde você parou) abre sem esperar a internet */
+const PGC='estante-pg-v1';let pgcKs=null;const pgcK=(id,i)=>location.origin+'/__pg/'+encodeURIComponent(id)+'/'+i;
+async function pgcGet(id,i){try{if(!('caches'in self))return null;const r=await (await caches.open(PGC)).match(pgcK(id,i));return r?new Uint8Array(await r.arrayBuffer()):null}catch(e){return null}}
+async function pgcPut(id,i,d){try{if(!('caches'in self))return;const c=await caches.open(PGC);const k=pgcK(id,i);await c.put(k,new Response(d));if(!pgcKs)pgcKs=JSON.parse(localStorage.getItem('pgc-keys')||'[]');pgcKs=pgcKs.filter(x=>x!==k);pgcKs.push(k);while(pgcKs.length>360)await c.delete(pgcKs.shift());localStorage.setItem('pgc-keys',JSON.stringify(pgcKs))}catch(e){}}
+/* Prepara em segundo plano o que você deve abrir: o volume que está lendo (na página onde parou) e o começo do próximo */
+let warmBusy=false;async function warmReading(){if(warmBusy||!online()||U.rd)return;warmBusy=true;try{const ws=WORKS.filter(w=>w.src==='drive'&&w.vols&&S.prog[w.id]&&w.k!=='livro').sort((a,b)=>(S.prog[b.id].at||0)-(S.prog[a.id].at||0)).slice(0,6);
+ for(const w of ws){if(U.rd)break;const p=S.prog[w.id];const vs=w.vols.filter(x=>x.arc&&!x.zip&&!/^(cbr|rar)$/.test(x.fx||'')).sort((a,b)=>a.v-b.v);const cur=vs.find(x=>x.v===p.v);const nx=vs.find(x=>x.v>p.v);
+  for(const [vol,from] of [[cur,Math.max(1,p.pg||1)],[nx,1]]){if(!vol||!vol.size||U.rd)continue;try{const es=await zipIndex(vol,false);for(let n=from;n<from+3&&n<=es.length;n++){const i=n-1;if(await pgcGet(vol.id,i))continue;const f=es[i];let r=await fetchRange(vol.id,f.off,Math.min(vol.size,f.off+30+600+f.csize)-1,false);const dv=new DataView(r.buffer,r.byteOffset,r.byteLength);const st=30+dv.getUint16(26,true)+dv.getUint16(28,true);if(st+f.csize>r.length)r=await fetchRange(vol.id,f.off,f.off+st+f.csize-1,false);let d=r.subarray(st,st+f.csize);if(f.method===8)d=new Uint8Array(await inflR(d));await pgcPut(vol.id,i,d)}}catch(e){}}}}finally{warmBusy=false}}
 async function lazyZipDoc(vol,p0){const len=vol.size;const rd=(a,b,hi=true)=>fetchRange(vol.id,a,Math.min(len,b)-1,hi);
 /* primeira vez abrindo no começo: pede o índice (fim do arquivo) e o começo do arquivo ao mesmo tempo, para a capa não esperar o índice */
 const spec=(!zcdGet(vol.id)&&(p0||1)===1)?rd(0,Math.min(len,1200000)).catch(()=>null):null;const es=await zipIndex(vol);
-const getE=f=>async(hi=true)=>{let r=null;if(spec){const sp=await spec;if(sp&&f.off+30+600+f.csize<=sp.length)r=sp.subarray(f.off,f.off+30+600+f.csize)}if(!r)r=await rd(f.off,f.off+30+600+f.csize,hi);const dv=new DataView(r.buffer,r.byteOffset,r.byteLength);const st=30+dv.getUint16(26,true)+dv.getUint16(28,true);if(st+f.csize>r.length)r=await rd(f.off,f.off+st+f.csize,hi);const d=r.subarray(st,st+f.csize);return f.method===8?new Uint8Array(await inflR(d)):d};
-const ents=es.map(f=>{const g=getE(f);return{name:f.name,size:f.csize,get:()=>g(true),getLow:()=>g(false)}});ents.lazy=1;return imgDoc(ents)}
+const keep=i=>i<3||(p0&&i>=p0-1&&i<=p0+2);
+const getE=(f,i)=>async(hi=true)=>{const c=await pgcGet(vol.id,i);if(c)return c;const d0=await getRaw(f,hi);if(keep(i))pgcPut(vol.id,i,d0);return d0};
+const getRaw=async(f,hi)=>{let r=null;if(spec){const sp=await spec;if(sp&&f.off+30+600+f.csize<=sp.length)r=sp.subarray(f.off,f.off+30+600+f.csize)}if(!r)r=await rd(f.off,f.off+30+600+f.csize,hi);const dv=new DataView(r.buffer,r.byteOffset,r.byteLength);const st=30+dv.getUint16(26,true)+dv.getUint16(28,true);if(st+f.csize>r.length)r=await rd(f.off,f.off+st+f.csize,hi);const d=r.subarray(st,st+f.csize);return f.method===8?new Uint8Array(await inflR(d)):d};
+const ents=es.map((f,i)=>{const g=getE(f,i);return{name:f.name,size:f.csize,get:()=>g(true),getLow:()=>g(false)}});ents.lazy=1;return imgDoc(ents)}
 function pagePreview(o,vol){pdfPageJpeg(vol,o.pg||1).then(jpg=>{if(U.rd!==o||o.doc)return;const url=URL.createObjectURL(new Blob([jpg],{type:'image/jpeg'}));o.prevUrl=url;setTimeout(()=>URL.revokeObjectURL(url),120000);
  const st=document.querySelector('#reader .stage2');if(!st)return;const im=document.createElement('img');im.className='rprev';im.alt='';im.src=url;st.prepend(im);const l=$('rload');if(l)l.classList.add('rload-sm')}).catch(()=>{})}
 async function docFrom(vol,buf){const u=new Uint8Array(buf.slice?buf.slice(0):buf);if(vol.arc&&!(u[0]===0x25&&u[1]===0x50&&u[2]===0x44&&u[3]===0x46)){const ps=await arcPages(u);return imgDoc(ps)}await pdfReady();return pdfjsLib.getDocument({...PDFX,data:u}).promise}
