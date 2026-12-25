@@ -178,7 +178,7 @@ def page_image(page):
         sm = im.get("/SMask")
         if sm is not None:
             sf = sm.get("/Filter")
-            if bpc != 8 or "/Matte" in sm or "/Decode" in sm or int(sm.Width) != W or int(sm.Height) != H or str(sf) not in ("/FlateDecode", "/Fl"):
+            if bpc != 8 or "/Matte" in sm or "/Decode" in sm or int(sm.Width) != W or int(sm.Height) != H or str(sf) not in ("/FlateDecode", "/Fl", "/DCTDecode", "/DCT"):
                 return None
         png = flate_png(im, W, H, bpc)
         return (png, "png", W) if png else None
@@ -217,15 +217,23 @@ def flate_png(im, W, H, bpc):
     if sm is not None:
         if ct == 3:
             return None
-        al = sm.read_bytes()
-        if len(al) < W * H:
-            return None
         import numpy as np
         c = np.frombuffer(raw[:row * H], np.uint8).reshape(H, W, nc)
-        a = np.frombuffer(al[:W * H], np.uint8).reshape(H, W, 1)
-        px = np.concatenate([c, a], axis=2).reshape(H, W * (nc + 1))
+        if str(sm.get("/Filter")) in ("/DCTDecode", "/DCT"):
+            # máscara salva em JPEG: aplica sobre o branco, como o leitor de PDF faz (PNG sem perda)
+            m = Image.open(io.BytesIO(sm.read_raw_bytes())).convert("L")
+            if m.size != (W, H):
+                return None
+            a = np.asarray(m).astype(np.int32)[..., None]
+            px = np.where(a == 255, c, np.floor((a * c + (255 - a) * 255) / 255 + 0.5)).astype(np.uint8).reshape(H, W * nc)
+        else:
+            al = sm.read_bytes()
+            if len(al) < W * H:
+                return None
+            a = np.frombuffer(al[:W * H], np.uint8).reshape(H, W, 1)
+            px = np.concatenate([c, a], axis=2).reshape(H, W * (nc + 1))
+            ct = 4 if ct == 0 else 6
         rows = np.concatenate([np.zeros((H, 1), np.uint8), px], axis=1).tobytes()
-        ct = 4 if ct == 0 else 6
     else:
         mv = memoryview(raw)
         rows = b"".join(b"\x00" + bytes(mv[y * row:(y + 1) * row]) for y in range(H))

@@ -19,6 +19,7 @@ input[type=text]{width:100%;background:#120d0e;color:var(--ink);border:1px solid
 #log li{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px;background:#1d1617}
 #log li.ok{border-left-color:var(--ok)}#log li.warn{border-left-color:var(--warn)}#log li.err{border-left-color:var(--err)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}#status{margin-top:10px}a.back{color:var(--mut)}
+#prog{margin:14px 0 6px}#prog .bar{height:14px;border-radius:8px;background:rgba(127,127,127,.22);overflow:hidden}#prog .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3fae6a,#6fd08f);transition:width .6s}#prog span{display:block;margin-top:6px}
 </style>
 </head>
 <body>
@@ -51,7 +52,7 @@ input[type=text]{width:100%;background:#120d0e;color:var(--ink);border:1px solid
 </div>
 </section>
 
-<p class="small" id="status"></p><p id="vsum"></p>
+<div id="prog" hidden><div class="bar"><i></i></div><span class="small"></span></div><p class="small" id="status"></p><p id="vsum"></p>
 <ul id="log"></ul>
 
 <section class="card">

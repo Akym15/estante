@@ -67,6 +67,7 @@ class PDF{
    const kids=await this.get(n.Kids);if(Array.isArray(kids)&&(!n.Type||n.Type.n!=='Page')){for(const k of kids)await walk(k,h,depth+1)}else out.push({n,...h})};
   await walk(cat.Pages,{res:null,rot:0,box:null,crop:null},0);return out}
 }
+function showProg(d,t,el,n,N){const b=$('prog');if(!b)return;b.hidden=false;const p=t?d/t:0;b.querySelector('i').style.width=(p*100).toFixed(1)+'%';let eta='';if(d>0&&el>20){const r=(t-d)*el/d/60;eta=r<1?'menos de 1 min':r<60?`~${Math.round(r)} min`:`~${Math.floor(r/60)} h ${Math.round(r%60)} min`}b.querySelector('span').textContent=`${(p*100).toFixed(1).replace('.',',')}% · ${n} de ${N} arquivos · ${gbf(d)} de ${gbf(t)}${eta?' · faltam '+eta:''}`}
 async function pageContent(pdf,pg){let c=await pdf.get(pg.n.Contents);if(c==null)return'';if(!Array.isArray(c)||c.__s)c=[pg.n.Contents];let s='';
  for(const r of c){const o=await pdf.get(r);if(!o||!o.__s)continue;s+=td.decode(await pdf.decode(o.__s))+'\n'}return s}
 /* Devolve os bytes JPEG originais da página, ou null se a página precisa ser redesenhada */
@@ -200,8 +201,8 @@ async function runAll(){if(st.run)return;const test=$('test').checked,move=$('mo
    if(move){setp(.97,'guardando o PDF original…');const dest=await archiveFolder(f.full);await gd(`files/${f.id}?addParents=${dest}&removeParents=${f.parent}&supportsAllDrives=true&fields=id`,{method:'PATCH'})}
    markDone(f.id,{cbz:name,at:Date.now()});saved+=f.size-out;okN++;setp(1,'');msg.innerHTML=`${info}${move?'<br>PDF original guardado em “'+ARQ+'”.':''}`;li.className='ok'}
   catch(e){msg.textContent='Erro: '+e.message;li.className='err'}
-  const el=(performance.now()-T0)/1000;setStatus(`${i} de ${list2.length} · ${okN} convertidos · ${Math.round(el/60)} min`);await yieldNow()};
- let nx=0;const W=verify?2:3;const worker=async()=>{while(!st.stop&&nx<list2.length){const k=nx++;i++;await one(list2[k],k+1)}};await Promise.all(Array.from({length:Math.min(W,list2.length)},worker));
+  doneB+=f.size;const el=(performance.now()-T0)/1000;setStatus(`${i} de ${list2.length} · ${okN} convertidos · ${Math.round(el/60)} min`);showProg(doneB,totB,el,i,list2.length);await yieldNow()};
+ let doneB=0;const totB=list2.reduce((a,x)=>a+(+x.size||0),0);showProg(0,totB,0,0,list2.length);let nx=0;const W=verify?2:3;const worker=async()=>{while(!st.stop&&nx<list2.length){const k=nx++;i++;await one(list2[k],k+1)}};await Promise.all(Array.from({length:Math.min(W,list2.length)},worker));
  if(verify&&rep.length){const tot=rep.length,full=rep.filter(x=>!x.bad.length).length,pg=rep.reduce((a,x)=>a+x.pages,0);$('vsum').innerHTML=`<b>${full} de ${tot}</b> arquivos podem ser convertidos 100% idênticos (${pg.toLocaleString('pt-BR')} páginas conferidas).${tot-full?` ${tot-full} ficariam como PDF.`:''}`;st.run=false;$('pause').hidden=true;$('go').disabled=false;setStatus('Verificação terminada. Nada foi enviado nem movido.');return}
  st.run=false;$('pause').hidden=true;$('go').disabled=false;setStatus(st.stop?'Pausado. Toque em Converter para continuar de onde parou.':`Terminado: ${okN} de ${list2.length}${saved?` · ${saved>0?'economizou':'aumentou'} ${mb(Math.abs(saved))}`:''}. Na estante, toque em “Ler o Drive de novo”.`);if(!test&&!st.stop)analyze().catch(()=>{})}
 async function localFiles(fl){for(const file of fl){const li=log(`<b>${esc(file.name)}</b><div class="bar"><i></i></div><span class="msg small">lendo…</span>`);const bar=li.querySelector('i'),msg=li.querySelector('.msg');
