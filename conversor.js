@@ -131,7 +131,7 @@ async function convertPdf(u,onp,strict){const pdf=new PDF(u);await pdf.init();co
 
 /* ---------- Google Drive ---------- */
 const SCOPE='https://www.googleapis.com/auth/drive';let tok=null,tokExp=0;
-function cfg(){let S={};try{S=JSON.parse(localStorage.getItem('estante-v1')||'{}')}catch(e){}const c=S.cfg||{};return{clientId:localStorage.getItem('conv-cid')||c.clientId||'',rootId:c.rootId||'',rootName:c.rootName||''}}
+function cfg(){let S={};try{S=JSON.parse(localStorage.getItem('estante-v1')||'{}')}catch(e){}const c=S.cfg||{};return{clientId:localStorage.getItem('conv-cid')||c.clientId||'',rootId:localStorage.getItem('conv-root')||c.rootId||'',rootName:localStorage.getItem('conv-rootname')||c.rootName||''}}
 function gis(){return new Promise((res,rej)=>{if(window.google&&google.accounts)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=res;s.onerror=()=>rej(new Error('Não carregou o login do Google.'));document.head.appendChild(s)})}
 async function token(){if(tok&&Date.now()<tokExp-60000)return tok;const cid=cfg().clientId;if(!cid)throw new Error('Falta o Client ID.');await gis();
  return new Promise((res,rej)=>{google.accounts.oauth2.initTokenClient({client_id:cid,scope:SCOPE,callback:r=>{if(r.error)return rej(new Error(r.error));tok=r.access_token;tokExp=Date.now()+(+r.expires_in||3600)*1000;res(tok)},error_callback:e=>rej(new Error(e&&e.type==='popup_closed'?'Login cancelado.':'Não foi possível entrar no Google.'))}).requestAccessToken({prompt:tok?'':'consent'})})}
