@@ -1,4 +1,4 @@
-const APPV='2026-12-25e';
+const APPV='2026-12-25f';
 const pdfReady=()=>Promise.race([window.__pdfReady||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
 const PDFX={wasmUrl:new URL('./',location.href).href,isEvalSupported:false};
 
@@ -408,7 +408,7 @@ if(w.k==='livro'){S.prog[w.id]={pg:Math.round(o.pg/tot*w.pp)};if(o.pg>=tot&&!o.l
 else{const p=S.prog[w.id]||(S.prog[w.id]={v:o.v,p:0,read:0,done:[]});if(o.v>p.v&&o.pg>1)p.v=o.v;
 if(p.v===o.v){p.p=Math.round(o.pg/tot*100);p.pg=o.pg;const vs=vlist(w);const nx=vs.find(x=>x>o.v);
 if(o.pg>=tot&&!o.logged){o.logged=1;markDone(w,o.v);S.log.push({t:w.t+' '+unit(w)+' '+o.v,pp:tot,d:today(),k:w.k});if(nx){p.v=nx;p.p=0;p.pg=0}}}}save()}
-function go(n,anim){const o=U.rd;if(!o)return;const pg0=o.pg;record(n);if(o.doc){if(o.pg!==pg0&&L().escala!=='livre'&&(o.zoom||1)!==1){o.zoom=1;setZoomLbl()}o.endScreen=false;if(isWeb(o.mode)){const el=document.querySelector(`[data-pn="${o.pg}"]`);if(el)$('stg').scrollTop=el.offsetTop-$('stg').offsetTop;updateBars()}else drawPages(anim)}else reader()}
+function go(n,anim){const o=U.rd;if(!o)return;const pg0=o.pg;record(n);if(o.doc){o.endScreen=false;if(isWeb(o.mode)){const el=document.querySelector(`[data-pn="${o.pg}"]`);if(el)$('stg').scrollTop=el.offsetTop-$('stg').offsetTop;updateBars()}else drawPages(anim)}else reader()}
 
 
 
@@ -613,7 +613,7 @@ else if(a==='pst'){U.pst=v||'';render()}
 else if(a==='stcyc'){const w=W(id);const o=S.ovr[id]=S.ovr[id]||{};const cur=pubSt(w);o.st=cur==='andamento'?'completo':cur==='completo'?'andamento':'andamento';save();render();toast('Status: '+stLbl[o.st])}
 else if(a==='rview'){const o=U.rd;const w=W(o.id);const ov=S.ovr[w.id]=S.ovr[w.id]||{};if(v==='cascata'){if(!isWeb(o.mode))ov.modoPag=o.mode;ov.modo='web'}else{if(isWeb(o.mode))ov.modo=ov.modoPag||(w.k==='manga'?'rtl':'ltr');L().dupla=v==='dupla'?'sempre':'nunca'}o.mode=ov.modo||o.mode;o.zoom=1;saveLocal();buildReader()}
 else if(a==='rdir'){const o=U.rd;if(isWeb(o.mode))return;const w=W(o.id);const ov=S.ovr[w.id]=S.ovr[w.id]||{};ov.modo=o.mode==='rtl'?'ltr':'rtl';o.mode=ov.modo;saveLocal();buildReader()}
-else if(a==='rfit'){const seq=['tela','altura','largura','original'];const i=seq.indexOf(L().escala);L().escala=seq[(i+1)%seq.length];saveLocal();const o=U.rd;o.zoom=1;t.textContent=FITL[L().escala];const sc=$('rsc');if(sc)sc.value=L().escala;drawPages();toast('Ajuste: '+FITL[L().escala])}
+else if(a==='rfit'){const seq=['tela','altura','largura','original'];const i=seq.indexOf(L().escala);L().escala=seq[(i+1)%seq.length];saveLocal();const o=U.rd;t.textContent=FITL[L().escala];const sc=$('rsc');if(sc)sc.value=L().escala;drawPages();toast('Ajuste: '+FITL[L().escala])}
 else if(a==='logdel'){const i=+t.dataset.i;if(S.log[i]){S.log.splice(i,1);save();render();toast('Registro apagado.')}}
 else if(a==='notedel'){delete S.rate[id];delete S.notes[id];save();render();toast('Nota apagada.')}
 else if(a==='resetm')resetModal();else if(a==='cleanm')cleanModal();
@@ -629,7 +629,7 @@ else if(a==='rmode'){U.rmode=v;$('reader').dataset.mode='';reader()}
 else if(a==='rz'){const step=rstep();const fwd=(U.rmode==='rtl'||U.rmode==='manga')?v==='l':v==='r';go(U.rd.pg+(fwd?step:-step))}
 else if(a==='dl'){ensureTok();dl(id,+v);if(U.rd&&U.rd.doc)updateBars()}
 else if(a==='dl10'){ensureTok();const w=W(id);const p=S.prog[id];let n=0;for(const i of vlist(w)){if(n>=10)break;if(p&&i<p.v)continue;const k=vkey(w,i);if(k&&!S.dl[k]&&U.loading[k]==null){dl(id,i);n++}}if(!n)toast('Nada novo para baixar.')}
-else if(a==='rzoom'){const o=U.rd;if(o&&o.doc){o.zoom=+v===0?1:Math.max(1,Math.min(4,Math.round(((o.zoom||1)+(+v)*.5)*2)/2));setZoomLbl();drawPages()}}
+else if(a==='rzoom'){const o=U.rd;if(o&&o.view){const vw=o.view;const z=+v===0?1:Math.round((vw.z+(+v)*.5)*2)/2;zoomAt(o,z,vw.VW/2,vw.VH/2)}}
 else if(a==='reset'){if(U.resetAsk!==id){U.resetAsk=id;render();clearTimeout(U.resetT);U.resetT=setTimeout(()=>{U.resetAsk=null;render()},4000);return}U.resetAsk=null;const w=W(id);delete S.prog[id];if(w)S.log=(S.log||[]).filter(l=>!String(l.t).startsWith(w.t));save();render();toast('Leitura zerada. É como se você nunca tivesse aberto.')}
 else if(a==='capsrc'){const o=S.ovr[id]=S.ovr[id]||{};o.capa=v;const w=W(id);save();if(v==='site'&&w&&!w.vcov){U.vcTry[id]=0;w.mdAt=0}if(v==='arquivo'&&w&&w.vols&&!online())toast('Conecte o Drive para gerar as capas a partir dos PDFs.');render()}
 else if(a==='more'){U.more=999;render()}
@@ -811,7 +811,7 @@ try{await pdfReady();if(!window.pdfjsLib)throw new Error('O leitor de PDF não c
 const slow=setTimeout(()=>{const l=$('rload');if(l&&U.rd===o&&/^Abrindo/.test(l.textContent))l.textContent='Ainda abrindo… Se não abrir, toque em “Conectar ao Drive” (o acesso pode ter expirado) e tente de novo.'},20000);
 let buf=await idb.get('pdf',vol.id).catch(()=>null);let doc;
 if(buf)doc=await docFrom(vol,buf);
-else if(vol.arc&&!vol.zip&&!/^(cbr|rar)$/.test(vol.fx||'')&&vol.size&&navigator.onLine&&(doc=await lazyZipDoc(vol).catch(()=>null))){o.lazy=1;/* já começa a baixar a página atual e a seguinte juntas; as outras vêm depois */const p0=o.pg||1;doc.warm(p0);doc.warm(p0+1);setTimeout(()=>nextIdx(o),6000)}
+else if(vol.arc&&!vol.zip&&!/^(cbr|rar)$/.test(vol.fx||'')&&vol.size&&navigator.onLine&&(doc=await lazyZipDoc(vol,o.pg||1).catch(()=>null))){o.lazy=1;/* já começa a baixar a página atual e a seguinte juntas; as outras vêm depois */const p0=o.pg||1;doc.warm(p0);doc.warm(p0+1);setTimeout(()=>nextIdx(o),6000)}
 else{if(!navigator.onLine)throw new Error('Sem internet e esse volume não está baixado.');
 if(!vol.arc&&!vol.zip&&vol.size>3e6)pagePreview(o,vol);
 const t0=Date.now();buf=await volBytes(vol,p=>{const l=$('rload');if(l){const mb=vol.size?` de ${Math.round(vol.size/1e6)} MB`:'';const sec=(Date.now()-t0)/1000;const sp=sec>1&&p>0?` · ${(vol.size*p/100/1e6/sec).toFixed(1)} MB/s`:'';l.textContent=`Carregando ${p}%${mb}${sp}`}});await keepTmp(vol,buf);doc=await docFrom(vol,buf)}
@@ -832,7 +832,7 @@ r.innerHTML=`<div class="stage2 ${isWeb(m)?'web':''}" id="stg"></div><div class=
 <div class="rtools"><select id="rmd" aria-label="Modo de leitura desta obra">${opt(MODES,m)}</select><select id="rsc" aria-label="Escala"${isWeb(m)?' hidden':''}>${opt(SCALES,L().escala)}</select><span class="rzoom"${isWeb(m)?' hidden':''}><button class="rbtn" data-act="rzoom" data-v="-1" aria-label="Diminuir zoom">−</button><button class="rbtn" data-act="rzoom" data-v="0" id="rzv" aria-label="Voltar ao zoom 100%">${Math.round((o.zoom||1)*100)}%</button><button class="rbtn" data-act="rzoom" data-v="1" aria-label="Aumentar zoom">+</button></span><button class="rbtn${L().cortar?' on':''}" data-act="rcrop">Cortar bordas</button><button class="rbtn" data-act="rsheet">Ajustes</button></div></div></div>
 <div class="rsheet" id="rsheet"${U.sheet?'':' hidden'}><div class="rsh"><b>Ajustes de leitura</b><button class="rbtn" data-act="rsheet">Fechar</button></div>${leituraForm(true)}<p class="small" id="rinfo" style="margin-top:10px">Versão ${APPV}</p></div>`;
 $('rs').oninput=e=>{$('rpgn').textContent=`${e.target.value} / ${o.total}`};$('rs').onchange=e=>go(+e.target.value);
-$('rmd').onchange=e=>{(S.ovr[w.id]=S.ovr[w.id]||{}).modo=e.target.value;o.mode=e.target.value;o.zoom=1;saveLocal();buildReader()};
+$('rmd').onchange=e=>{(S.ovr[w.id]=S.ovr[w.id]||{}).modo=e.target.value;o.mode=e.target.value;saveLocal();buildReader()};
 $('rsc').onchange=e=>{L().escala=e.target.value;saveLocal();drawPages()};wireStage($('stg'));thumbsInit();drawPages()}
 /* Miniaturas das páginas na barra de baixo (só desenha as que estão à vista, com o menu aberto) */
 function thumbsInit(){const o=U.rd,box=$('rth');if(!o||!box)return;o.thc=o.thc||new Map();o.thq=[];
@@ -864,29 +864,49 @@ const pad=6*st;t=Math.max(0,t-pad);b=Math.min(H0-1,b+pad);l=Math.max(0,l-pad);r=
 const o=document.createElement('canvas');o.width=r-l+1;o.height=b-t+1;o.getContext('2d').drawImage(c,l,t,o.width,o.height,0,0,o.width,o.height);return o}
 const filt=()=>[L().cinza?'grayscale(1)':'',L().inverterCores?'invert(1)':'',L().brilho!=100?`brightness(${L().brilho/100})`:''].filter(Boolean).join(' ')||'none';
 /* Desenha uma página (com cache e pré-desenho das próximas) */
-function renderPg(o,n,BW,BH){const sc=L().escala,z=o.zoom||1;const k=[n,Math.round(BW),Math.round(BH),sc,z,L().cortar?1:0].join('|');o.rc=o.rc||new Map();
+/* Desenha uma página de PDF em canvas no tamanho (cw×ch) da tela, com resolução extra para o zoom z */
+function renderPg(o,n,cw,ch,z){z=z||1;const k=[n,Math.round(cw),Math.round(ch),z,L().cortar?1:0].join('|');o.rc=o.rc||new Map();
 if(o.rc.has(k)){const p=o.rc.get(k);o.rc.delete(k);o.rc.set(k,p);return p}
 const p=(async()=>{const pg=await o.doc.getPage(n);const dpr=Math.min({alta:2,normal:1.5,leve:1}[L().qualidade]||1.5,devicePixelRatio||1);const v1=pg.getViewport({scale:1});const t0=performance.now();
-const fit=sc==='largura'?BW/v1.width:sc==='altura'?BH/v1.height:sc==='original'?1:Math.min(BW/v1.width,BH/v1.height);
-let rs=fit*z*dpr;const mx=4096/Math.max(v1.width,v1.height);if(rs>mx)rs=mx;const vp=pg.getViewport({scale:rs});let c=document.createElement('canvas');c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);
-await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;const kx=fit*z/rs;if(L().cortar){c=crop(c)}let cw=c.width*kx,ch=c.height*kx;
-if(L().cortar&&(sc==='tela'||sc==='livre')){const g=Math.min(BW/cw,BH/ch)*z;cw*=g;ch*=g}
-c.style.width=cw+'px';c.style.height=ch+'px';o.ms=Math.round(performance.now()-t0);return c})();
-o.rc.set(k,p);p.catch(()=>o.rc.delete(k));while(o.rc.size>10)o.rc.delete(o.rc.keys().next().value);return p}
-function prefetchPgs(o,st){if(!o||!o.doc||isWeb(o.mode)||o.endScreen)return;const two=spreadOn();const BW=(st.clientWidth-(two?2:0))/(two?2:1),BH=st.clientHeight;const ns=[];
-for(let i=1;i<=(two?4:3);i++)ns.push(o.pg+(o.shown||1)-1+i);ns.push(o.pg-1);if(two)ns.push(o.pg-2);
-if(o.doc.warm)ns.filter(n=>n>=1&&n<=o.total).forEach(n=>o.doc.warm(n));/* baixa as próximas em paralelo; desenha em seguida, uma por vez */
-setTimeout(()=>{ns.filter(n=>n>=1&&n<=o.total).reduce((pr,n)=>pr.then(()=>U.rd===o?renderPg(o,n,BW,BH):null).catch(()=>{}),Promise.resolve())},60)}
+let rs=cw/v1.width*z*dpr;const mx=4096/Math.max(v1.width,v1.height);if(rs>mx)rs=mx;const vp=pg.getViewport({scale:rs});let c=document.createElement('canvas');c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);
+await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;if(L().cortar)c=crop(c);
+let w=cw,h=ch;if(L().cortar){const g=Math.min(cw/c.width,ch/c.height);w=c.width*g;h=c.height*g}c.style.width=w+'px';c.style.height=h+'px';o.ms=Math.round(performance.now()-t0);return c})();
+o.rc.set(k,p);p.catch(()=>o.rc.delete(k));while(o.rc.size>6)o.rc.delete(o.rc.keys().next().value);return p}
+function prefetchPgs(o){if(!o||!o.doc||isWeb(o.mode)||o.endScreen)return;const two=spreadOn();const ns=[];
+const ahead=o.doc.warm?(two?8:5):(two?4:3);for(let i=1;i<=ahead;i++)ns.push(o.pg+(o.shown||1)-1+i);ns.push(o.pg-1);if(two)ns.push(o.pg-2);const ok=ns.filter(n=>n>=1&&n<=o.total);
+if(o.doc.warm){ok.forEach(n=>o.doc.warm(n));return}/* imagens: só baixa e decodifica, em paralelo */
+const st=$('stg');if(!st)return;const VW=st.clientWidth,VH=st.clientHeight;
+setTimeout(()=>{ok.reduce((pr,n)=>pr.then(async()=>{if(U.rd!==o)return;const pg=await o.doc.getPage(n);const f=fitOf(pg.getViewport({scale:1}),VW/(two?2:1),VH,false);return renderPg(o,n,f.w,f.h,1)}).catch(()=>{}),Promise.resolve())},80)}
+/* Tamanho da página na tela para cada ajuste */
+function fitOf(v,BW,BH,isImg){const sc=L().escala;const dpr=devicePixelRatio||1;
+const f=sc==='largura'?BW/v.width:sc==='altura'?BH/v.height:sc==='original'?(isImg?1/dpr:1):Math.min(BW/v.width,BH/v.height);return{w:v.width*f,h:v.height*f}}
+/* Visualização: a página fica numa "caixa" que só se move e amplia (transform); nada é refeito ao dar zoom ou arrastar */
+function applyView(o){const v=o&&o.view;if(!v||!v.box)return;const W=v.bw*v.z,H=v.bh*v.z;
+v.tx=W<=v.VW?(v.VW-W)/2:Math.min(0,Math.max(v.VW-W,v.tx));v.ty=H<=v.VH?(v.VH-H)/2:Math.min(0,Math.max(v.VH-H,v.ty));
+v.box.style.transform=`translate3d(${v.tx}px,${v.ty}px,0) scale(${v.z})`;setZoomLbl()}
+const overflows=v=>v&&(v.bw*v.z>v.VW+1||v.bh*v.z>v.VH+1);
+function zoomAt(o,z,px,py){const v=o.view;if(!v)return;z=Math.max(1,Math.min(5,z));const k=z/v.z;v.tx=px-(px-v.tx)*k;v.ty=py-(py-v.ty)*k;v.z=z;applyView(o);hiRes(o)}
+let hiT=null;function hiRes(o){clearTimeout(hiT);hiT=setTimeout(async()=>{const v=o.view;if(!v||U.rd!==o||!v.box)return;const cs=[...v.box.querySelectorAll('canvas[data-n]')];if(!cs.length)return;const z=Math.min(3,v.z);const tk=o.tk;
+ for(const c of cs){try{const n=+c.dataset.n;const nc=await renderPg(o,n,parseFloat(c.dataset.cw),parseFloat(c.dataset.ch),z);if(tk!==o.tk||!c.isConnected)return;nc.dataset.n=n;nc.dataset.cw=c.dataset.cw;nc.dataset.ch=c.dataset.ch;if(nc!==c)c.replaceWith(nc)}catch(e){}}},260)}
 async function drawPages(anim){const o=U.rd;if(!o||!o.doc)return;const st=$('stg');if(!st)return;const m=o.mode;
 if(isWeb(m)){updateBars();return webtoon2()}
-if(o.endScreen){o.shown=1;st.innerHTML=transHtml();st.classList.remove('scroll');updateBars();return}
+if(o.endScreen){o.shown=1;o.view=null;st.innerHTML=transHtml();updateBars();return}
 const pages=[o.pg];if(spreadOn()&&o.pg+1<=o.total&&!(L().capaSozinha&&o.pg===1))pages.push(o.pg+1);
-const tk=o.tk=(o.tk||0)+1;const loaded=await Promise.all(pages.map(n=>o.doc.getPage(n)));if(tk!==o.tk)return;
+const tk=o.tk=(o.tk||0)+1;o.shown=o.shown||1;updateBars();
+/* se a página ainda não chegou, avisa sem travar: a anterior continua na tela e você pode seguir tocando */
+const slow=setTimeout(()=>{if(tk!==o.tk)return;let l=st.querySelector('.pgload');if(!l){l=document.createElement('div');l.className='pgload';st.append(l)}l.textContent='Carregando página '+o.pg+'…';const b=st.querySelector('.pgs');if(b)b.classList.add('stale')},160);
+let loaded;try{loaded=await Promise.all(pages.map(n=>o.doc.getPage(n)))}catch(e){clearTimeout(slow);if(tk===o.tk){const l=st.querySelector('.pgload');if(l)l.textContent='Não consegui carregar a página '+o.pg+'. Toque para tentar de novo.'}return}
+if(tk!==o.tk)return;clearTimeout(slow);
 if(loaded.length===2&&loaded.some(p=>{const v=p.getViewport({scale:1});return v.width>v.height})){loaded.length=1;pages.length=1}
-o.shown=pages.length;updateBars();const sc=L().escala;const z=o.zoom||1;const BW=(st.clientWidth-(pages.length>1?2:0))/pages.length,BH=st.clientHeight;
-const cs=await Promise.all(pages.map(n=>renderPg(o,n,BW,BH)));
-if(tk!==o.tk)return;if(m==='rtl')cs.reverse();const box=document.createElement('div');box.className='pgs'+(anim&&L().anim?' an-'+anim:'');box.style.filter=filt();cs.forEach(c=>box.append(c));
-st.innerHTML='';st.append(box);st.classList.toggle('scroll',!(sc==='tela'||sc==='livre')||z>1);st.scrollTop=0;st.scrollLeft=o.mode==='rtl'?st.scrollWidth:0;prefetchPgs(o,st)}
+o.shown=pages.length;updateBars();const VW=st.clientWidth,VH=st.clientHeight;const BW=(VW-(pages.length>1?2:0))/pages.length;
+const els=await Promise.all(loaded.map(async(pg,i)=>{const v=pg.getViewport({scale:1});const isImg=!!pg.img&&!L().cortar;const f=fitOf(v,BW,VH,!!pg.img);
+ if(isImg){const im=document.createElement('img');im.src=pg.img.url;im.alt='';im.draggable=false;im.style.width=f.w+'px';im.style.height=f.h+'px';return im}
+ const c=await renderPg(o,pages[i],f.w,f.h,1);c.dataset.n=pages[i];c.dataset.cw=f.w;c.dataset.ch=f.h;return c}));
+if(tk!==o.tk)return;if(m==='rtl')els.reverse();
+const box=document.createElement('div');box.className='pgs';const inner=document.createElement('div');inner.className='pgi'+(anim&&L().anim?' an-'+anim:'');inner.style.filter=filt();els.forEach(e=>inner.append(e));box.append(inner);
+st.innerHTML='';st.append(box);
+const bw=els.reduce((a,e)=>a+parseFloat(e.style.width),0)+(els.length>1?2:0),bh=Math.max(...els.map(e=>parseFloat(e.style.height)));
+o.view={box,bw,bh,VW,VH,z:1,tx:m==='rtl'?VW-bw:0,ty:0};applyView(o);prefetchPgs(o)}
 function transHtml(){const o=U.rd;const w=W(o.id);const nx=(w.vols||[]).find(x=>x.v>o.v);
 return`<div class="trans"><p>Você terminou</p><h2>${esc(w.t)}${w.k!=='livro'?' · '+unit(w)+' '+o.v:''}</h2>${nx?`<p style="margin-top:22px">A seguir</p><h3>${unit(w)} ${nx.v}</h3><button class="rbtn on" data-act="rvol" data-v="1">Abrir ${unit(w)} ${nx.v}</button>`:`<p style="margin-top:22px">${w.k==='livro'?'Fim do livro.':'Esse é o último volume que você tem no Drive.'}</p>`}<button class="rbtn" data-act="rclose" style="margin-top:12px">Voltar à estante</button></div>`}
 function nextPage(){const o=U.rd;if(o.endScreen){openVol(1);return}if(o.pg+(o.shown||1)>o.total){if(L().pularFim){const w=W(o.id);const vs=w.vols||[];const i=vs.findIndex(x=>x.v===o.v);if(i>=0&&i<vs.length-1){record(o.total);toast('Próximo: '+unit(w)+' '+vs[i+1].v);openVol(1);return}}o.endScreen=true;record(o.total);drawPages('next');return}go(o.pg+(o.shown||1),'next')}
@@ -904,23 +924,28 @@ if(L().inverter&&(a==='left'||a==='right'))a=a==='left'?'right':'left';
 if(a==='left')a=o.mode==='rtl'?'next':'prev';else if(a==='right')a=o.mode==='rtl'?'prev':'next';return a}
 function doAct(a){const st=$('stg');if(a==='menu'){U.menu=!U.menu;$('rmenu').classList.toggle('on',U.menu);const sh=$('rsheet');if(sh&&!U.menu){sh.hidden=true;U.sheet=false}updateBars()}
 else if(a==='next')nextPage();else if(a==='prev')prevPage();else if(a==='up')st.scrollBy({top:-st.clientHeight*.8,behavior:'smooth'});else if(a==='down')st.scrollBy({top:st.clientHeight*.8,behavior:'smooth'})}
-const setZoomLbl=()=>{const b=$('rzv');if(b&&U.rd)b.textContent=Math.round((U.rd.zoom||1)*100)+'%'};
-function wireStage(st){let x0=null,y0=null,sl0=0,st0=0,last=0,tm=null;const P=new Map();let pin=null;
-const dist=()=>{const a=[...P.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)};
-st.addEventListener('pointerdown',e=>{P.set(e.pointerId,{x:e.clientX,y:e.clientY});const o=U.rd;
-if(P.size===2&&o&&o.doc&&!isWeb(o.mode)){const a=[...P.values()];const rc=st.getBoundingClientRect();const cx=(a[0].x+a[1].x)/2-rc.left,cy=(a[0].y+a[1].y)/2-rc.top;pin={d0:dist(),z0:o.zoom||1,cx,cy,fx:(st.scrollLeft+cx)/Math.max(1,st.scrollWidth),fy:(st.scrollTop+cy)/Math.max(1,st.scrollHeight)};x0=null;clearTimeout(tm);return}
-if(P.size===1){x0=e.clientX;y0=e.clientY;sl0=st.scrollLeft;st0=st.scrollTop}});
-st.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});
-if(pin&&P.size===2){const r=Math.max(1/pin.z0,Math.min(4/pin.z0,dist()/pin.d0));const bx=st.querySelector('.pgs');if(bx){bx.style.transformOrigin=`${pin.cx+st.scrollLeft-bx.offsetLeft}px ${pin.cy+st.scrollTop-bx.offsetTop}px`;bx.style.transform=`scale(${r})`}pin.r=r;return}
-if(x0!=null&&!pin&&st.classList.contains('scroll')){st.scrollLeft=sl0-(e.clientX-x0);st.scrollTop=st0-(e.clientY-y0)}});
-const end=e=>{P.delete(e.pointerId);if(!pin)return false;if(P.size===0){const o=U.rd;const nz=Math.max(1,Math.min(4,pin.z0*(pin.r||1)));const f=pin;pin=null;x0=null;last=0;
-if(o&&Math.abs(nz-(o.zoom||1))>.05){o.zoom=Math.round(nz*20)/20;setZoomLbl();drawPages().then(()=>{st.scrollLeft=f.fx*st.scrollWidth-f.cx;st.scrollTop=f.fy*st.scrollHeight-f.cy})}else{const bx=st.querySelector('.pgs');if(bx)bx.style.transform=''}}return true};
-st.addEventListener('pointercancel',e=>{end(e);x0=null});
-st.addEventListener('pointerup',e=>{if(end(e))return;if(x0==null)return;const dx=e.clientX-x0,dy=e.clientY-y0;x0=null;const o=U.rd;if(!o||e.target.closest('button'))return;
-if(!isWeb(o.mode)&&(o.zoom||1)===1&&(L().escala==='tela'||L().escala==='livre')&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)){(o.mode==='rtl'?dx>0:dx<0)?nextPage():prevPage();return}
-if(Math.abs(dx)>10||Math.abs(dy)>10)return;const now=Date.now();
-if(now-last<300&&!isWeb(o.mode)){clearTimeout(tm);last=0;o.zoom=(o.zoom||1)>1?1:2;setZoomLbl();drawPages();return}last=now;
-if(Date.now()-(U.shClosed||0)<600)return;const rc=st.getBoundingClientRect();const a=tapAct((e.clientX-rc.left)/rc.width,(e.clientY-rc.top)/rc.height);clearTimeout(tm);tm=setTimeout(()=>{if((o.zoom||1)>1&&a!=='menu')return;doAct(a)},isWeb(o.mode)?0:230)})}
+const setZoomLbl=()=>{const b=$('rzv');if(b&&U.rd)b.textContent=Math.round(((U.rd.view&&U.rd.view.z)||1)*100)+'%'};
+function wireStage(st){const P=new Map();let g=null,last=0,tm=null;
+const rel=e=>{const rc=st.getBoundingClientRect();return{x:e.clientX-rc.left,y:e.clientY-rc.top,W:rc.width,H:rc.height}};
+st.addEventListener('pointerdown',e=>{if(e.target.closest('button,a,select,input'))return;P.set(e.pointerId,rel(e));const o=U.rd;const v=o&&o.view;
+ if(P.size===2&&v&&!isWeb(o.mode)){const [a,b]=[...P.values()];g={pinch:1,d0:Math.hypot(a.x-b.x,a.y-b.y)||1,z0:v.z,tx0:v.tx,ty0:v.ty,mx0:(a.x+b.x)/2,my0:(a.y+b.y)/2};clearTimeout(tm);return}
+ if(P.size===1){const p=P.get(e.pointerId);g={x0:p.x,y0:p.y,tx0:v?v.tx:0,ty0:v?v.ty:0,moved:0}}});
+st.addEventListener('pointermove',e=>{if(!P.has(e.pointerId)||!g)return;const p=rel(e);P.set(e.pointerId,p);const o=U.rd;const v=o&&o.view;if(!v||isWeb(o.mode))return;
+ if(g.pinch){if(P.size<2)return;const [a,b]=[...P.values()];const z=Math.max(1,Math.min(5,g.z0*Math.hypot(a.x-b.x,a.y-b.y)/g.d0));const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;v.z=z;v.tx=mx-(g.mx0-g.tx0)*(z/g.z0);v.ty=my-(g.my0-g.ty0)*(z/g.z0);applyView(o);return}
+ const dx=p.x-g.x0,dy=p.y-g.y0;g.moved=Math.max(g.moved,Math.abs(dx),Math.abs(dy));if(overflows(v)){v.tx=g.tx0+dx;v.ty=g.ty0+dy;applyView(o)}});
+const up=e=>{if(!P.has(e.pointerId))return;const p=P.get(e.pointerId);P.delete(e.pointerId);const o=U.rd;if(!o||!g)return;
+ if(g.pinch){if(P.size===0){g=null;hiRes(o)}return}
+ const G=g;g=null;if(e.type==='pointercancel')return;const v=o.view;const dx=p.x-G.x0,dy=p.y-G.y0;
+ if(isWeb(o.mode)){if(G.moved<10){const a=tapAct(p.x/p.W,p.y/p.H);doAct(a)}return}
+ if(G.moved>10){const ov=overflows(v);if(!ov&&Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.2){(o.mode==='rtl'?dx>0:dx<0)?nextPage():prevPage()}return}
+ if(Date.now()-(U.shClosed||0)<600)return;const a=tapAct(p.x/p.W,p.y/p.H);const now=Date.now();
+ /* toques nas laterais viram a página na hora; no meio: um toque abre o menu, dois toques dão zoom */
+ if(a==='menu'){if(now-last<320){clearTimeout(tm);last=0;if(v)zoomAt(o,v.z>1.05?1:2.5,p.x,p.y);return}last=now;clearTimeout(tm);tm=setTimeout(()=>doAct('menu'),250);return}
+ if(v&&v.z>1.05)return;doAct(a)};
+st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
+st.addEventListener('wheel',e=>{const o=U.rd;const v=o&&o.view;if(!v||isWeb(o.mode))return;const p=rel(e);
+ if(e.ctrlKey||e.metaKey){e.preventDefault();zoomAt(o,v.z*Math.exp(-e.deltaY*0.0025),p.x,p.y);return}
+ if(overflows(v)){e.preventDefault();v.tx-=e.deltaX;v.ty-=e.deltaY;applyView(o)}},{passive:false})}
 function pdfKey(e){const o=U.rd;const k=e.key;if(isWeb(o.mode)){if(k==='ArrowDown'||k===' '||k==='PageDown'){e.preventDefault();doAct('down')}else if(k==='ArrowUp'||k==='PageUp'){e.preventDefault();doAct('up')}return}
 if(k==='ArrowLeft')o.mode==='rtl'?nextPage():prevPage();else if(k==='ArrowRight')o.mode==='rtl'?prevPage():nextPage();else if(k===' '||k==='PageDown'||k==='ArrowDown'){e.preventDefault();nextPage()}else if(k==='PageUp'||k==='ArrowUp'){e.preventDefault();prevPage()}}
 async function webtoon2(){const o=U.rd;const st=$('stg');const pad=Math.round(st.clientWidth*(L().margem||0)/100);const w0=st.clientWidth-pad*2;const gap=o.mode==='webgap'?14:0;
@@ -1005,11 +1030,16 @@ else{const v=rarVer(u);if(!v)throw new Error('Não reconheci esse arquivo (não 
  list=r.map(f=>({name:f.name,get:async()=>u.subarray(f.start,f.start+f.size)}))}
 if(!list.length)throw new Error('Não achei páginas (imagens) dentro desse arquivo.');return list}
 function imgDoc(ents){const cache=new Map();
-const load=i=>{if(cache.has(i)){const v=cache.get(i);cache.delete(i);cache.set(i,v);return v}const p=ents[i].get().then(d=>createImageBitmap(new Blob([d])));cache.set(i,p);p.catch(()=>cache.delete(i));
- while(cache.size>8){const k=cache.keys().next().value;const o=cache.get(k);cache.delete(k);setTimeout(()=>o.then(b=>b.close&&b.close()).catch(()=>{}),4000)}return p};
-return{numPages:ents.length,lazyThumbs:!!ents.lazy,warm(n){if(n>=1&&n<=ents.length)load(n-1).catch(()=>{})},async thumb(n,h){const i=n-1;if(cache.has(i)){const b=await cache.get(i);return createImageBitmap(b,{resizeHeight:h,resizeQuality:'medium'})}const d=await (ents[i].getLow||ents[i].get)();return createImageBitmap(new Blob([d]),{resizeHeight:h,resizeQuality:'medium'})},async getPage(n){const b=await load(n-1);const W=b.width,H=b.height;return{getViewport:({scale})=>({width:W*scale,height:H*scale,scale}),cleanup(){},
- render:({canvasContext:x,viewport:vp})=>({promise:(async()=>{let bb=await load(n-1);if(!bb.width){cache.delete(n-1);bb=await load(n-1)}x.imageSmoothingQuality='high';x.fillStyle='#fff';x.fillRect(0,0,vp.width,vp.height);x.drawImage(bb,0,0,vp.width,vp.height)})()})}},
- destroy(){cache.forEach(p=>p.then(b=>b.close&&b.close()).catch(()=>{}));cache.clear()}}}
+/* Páginas de imagem (.cbz/.cbr): guarda o arquivo da imagem (comprimido) e um <img> já decodificado; mostra como <img>, sem redesenhar em canvas */
+const load=i=>{if(cache.has(i)){const v=cache.get(i);cache.delete(i);cache.set(i,v);return v}
+ const p=ents[i].get().then(async d=>{const url=URL.createObjectURL(new Blob([d]));const im=new Image();im.decoding='async';im.src=url;try{await im.decode()}catch(e){await new Promise((r,j)=>{if(im.complete&&im.naturalWidth)return r();im.onload=r;im.onerror=()=>j(new Error('imagem'))})}return{url,im,w:im.naturalWidth||1,h:im.naturalHeight||1}});
+ cache.set(i,p);p.catch(()=>cache.delete(i));
+ while(cache.size>14){const k=cache.keys().next().value;const o=cache.get(k);cache.delete(k);setTimeout(()=>o.then(x=>URL.revokeObjectURL(x.url)).catch(()=>{}),15000)}return p};
+return{numPages:ents.length,isImg:true,lazyThumbs:!!ents.lazy,warm(n){if(n>=1&&n<=ents.length)load(n-1).catch(()=>{})},
+ async thumb(n,h){const x=await load(n-1);return createImageBitmap(x.im,{resizeHeight:h,resizeQuality:'medium'})},
+ async getPage(n){const x=await load(n-1);return{img:x,getViewport:({scale})=>({width:x.w*scale,height:x.h*scale,scale}),cleanup(){},
+  render:({canvasContext:c,viewport:vp})=>({promise:(async()=>{c.imageSmoothingQuality='high';c.fillStyle='#fff';c.fillRect(0,0,vp.width,vp.height);c.drawImage(x.im,0,0,vp.width,vp.height)})()})}},
+ destroy(){cache.forEach(p=>p.then(x=>URL.revokeObjectURL(x.url)).catch(()=>{}));cache.clear()}}}
 /* RAR comprimido: usa o UnRAR oficial compilado para o navegador (unrar.mjs + unrar.wasm, carregados só quando precisa) */
 let unrP=null;const unrarLib=()=>unrP||(unrP=Promise.all([import('./unrar.mjs'),fetch('unrar.wasm').then(r=>{if(!r.ok)throw new Error('unrar');return r.arrayBuffer()})]).then(([m,w])=>({m,w})).catch(e=>{unrP=null;throw new Error('Não consegui carregar o leitor de .cbr. Abra o app com internet uma vez.')}));
 async function unrarFiles(u,want){const{m,w}=await unrarLib();const ab=u.byteOffset===0&&u.byteLength===u.buffer.byteLength?u.buffer:u.slice().buffer;const ex=await m.createExtractorFromData({wasmBinary:w,data:ab});
@@ -1033,8 +1063,10 @@ async function zipIndex(vol,hi=true){const c=zcdGet(vol.id);if(c&&c.length)retur
 const cd=e.off>=base?tail.subarray(e.off-base,e.off-base+e.size):await rd(e.off,e.off+e.size);const es=pageSort(zipParseCD(cd)).map(f=>({name:f.name,off:f.off,csize:f.csize,method:f.method}));if(!es.length)throw new Error('sem imagens');zcdPut(vol.id,es);return es}
 /* Depois de abrir um volume, já guarda o índice do próximo (um pedido pequeno), para ele abrir mais rápido */
 function nextIdx(o){try{if(U.rd!==o)return;const w=W(o.id);if(!w||!w.vols)return;const vs=w.vols.filter(x=>x.v>o.v&&x.arc&&!x.zip).sort((a,b)=>a.v-b.v);const nv=vs[0];if(nv&&nv.size&&!zcdGet(nv.id))zipIndex(nv,false).catch(()=>{})}catch(e){}}
-async function lazyZipDoc(vol){const len=vol.size;const rd=(a,b,hi=true)=>fetchRange(vol.id,a,Math.min(len,b)-1,hi);const es=await zipIndex(vol);
-const getE=f=>async(hi=true)=>{let r=await rd(f.off,f.off+30+600+f.csize,hi);const dv=new DataView(r.buffer,r.byteOffset,r.byteLength);const st=30+dv.getUint16(26,true)+dv.getUint16(28,true);if(st+f.csize>r.length)r=await rd(f.off,f.off+st+f.csize,hi);const d=r.subarray(st,st+f.csize);return f.method===8?new Uint8Array(await inflR(d)):d};
+async function lazyZipDoc(vol,p0){const len=vol.size;const rd=(a,b,hi=true)=>fetchRange(vol.id,a,Math.min(len,b)-1,hi);
+/* primeira vez abrindo no começo: pede o índice (fim do arquivo) e o começo do arquivo ao mesmo tempo, para a capa não esperar o índice */
+const spec=(!zcdGet(vol.id)&&(p0||1)===1)?rd(0,Math.min(len,1200000)).catch(()=>null):null;const es=await zipIndex(vol);
+const getE=f=>async(hi=true)=>{let r=null;if(spec){const sp=await spec;if(sp&&f.off+30+600+f.csize<=sp.length)r=sp.subarray(f.off,f.off+30+600+f.csize)}if(!r)r=await rd(f.off,f.off+30+600+f.csize,hi);const dv=new DataView(r.buffer,r.byteOffset,r.byteLength);const st=30+dv.getUint16(26,true)+dv.getUint16(28,true);if(st+f.csize>r.length)r=await rd(f.off,f.off+st+f.csize,hi);const d=r.subarray(st,st+f.csize);return f.method===8?new Uint8Array(await inflR(d)):d};
 const ents=es.map(f=>{const g=getE(f);return{name:f.name,size:f.csize,get:()=>g(true),getLow:()=>g(false)}});ents.lazy=1;return imgDoc(ents)}
 function pagePreview(o,vol){pdfPageJpeg(vol,o.pg||1).then(jpg=>{if(U.rd!==o||o.doc)return;const url=URL.createObjectURL(new Blob([jpg],{type:'image/jpeg'}));o.prevUrl=url;setTimeout(()=>URL.revokeObjectURL(url),120000);
  const st=document.querySelector('#reader .stage2');if(!st)return;const im=document.createElement('img');im.className='rprev';im.alt='';im.src=url;st.prepend(im);const l=$('rload');if(l)l.classList.add('rload-sm')}).catch(()=>{})}
@@ -1262,7 +1294,7 @@ addEventListener('resize',()=>{clearTimeout(U.rz);U.rz=setTimeout(()=>{if(U.rd&&
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 addEventListener('online',()=>offl());addEventListener('offline',()=>offl());
 
-if(location.hostname==='localhost')window.__est={tok:(t,e)=>{tok=t;tokExp=e},S,U};
+if(location.hostname==='localhost'){window.__est={tok:(t,e)=>{tok=t;tokExp=e},S,U};/* ganchos para testes automáticos */window.__app={get U(){return U},L:()=>L(),drawPages:(...a)=>drawPages(...a),reader:()=>reader(),set rd(v){U.rd=v}}}
 const rstep=()=>(U.rmode==='rtl'||U.rmode==='manga')?2:1;
 render();
 }
