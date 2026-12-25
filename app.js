@@ -1,4 +1,4 @@
-const APPV='2026-12-25b';
+const APPV='2026-12-25c';
 const pdfReady=()=>Promise.race([window.__pdfReady||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
 const PDFX={wasmUrl:new URL('./',location.href).href,isEvalSupported:false};
 
@@ -804,7 +804,7 @@ try{await pdfReady();if(!window.pdfjsLib)throw new Error('O leitor de PDF não c
 const slow=setTimeout(()=>{const l=$('rload');if(l&&U.rd===o&&/^Abrindo/.test(l.textContent))l.textContent='Ainda abrindo… Se não abrir, toque em “Conectar ao Drive” (o acesso pode ter expirado) e tente de novo.'},20000);
 let buf=await idb.get('pdf',vol.id).catch(()=>null);let doc;
 if(buf)doc=await docFrom(vol,buf);
-else if(vol.arc&&/\.(cbz|zip)$/i.test(vol.name||'')&&vol.size&&navigator.onLine&&(doc=await lazyZipDoc(vol).catch(()=>null))){o.lazy=1}
+else if(vol.arc&&/\.(cbz|zip)$/i.test(vol.name||'')&&vol.size&&navigator.onLine&&(doc=await lazyZipDoc(vol).catch(()=>null))){o.lazy=1;/* já começa a baixar a página atual e a seguinte juntas; as outras vêm depois */const p0=o.pg||1;doc.warm(p0);doc.warm(p0+1)}
 else{if(!navigator.onLine)throw new Error('Sem internet e esse volume não está baixado.');
 if(!vol.arc&&!vol.zip&&vol.size>3e6)pagePreview(o,vol);
 const t0=Date.now();buf=await volBytes(vol,p=>{const l=$('rload');if(l){const mb=vol.size?` de ${Math.round(vol.size/1e6)} MB`:'';const sec=(Date.now()-t0)/1000;const sp=sec>1&&p>0?` · ${(vol.size*p/100/1e6/sec).toFixed(1)} MB/s`:'';l.textContent=`Carregando ${p}%${mb}${sp}`}});await keepTmp(vol,buf);doc=await docFrom(vol,buf)}
@@ -867,6 +867,7 @@ c.style.width=cw+'px';c.style.height=ch+'px';o.ms=Math.round(performance.now()-t
 o.rc.set(k,p);p.catch(()=>o.rc.delete(k));while(o.rc.size>10)o.rc.delete(o.rc.keys().next().value);return p}
 function prefetchPgs(o,st){if(!o||!o.doc||isWeb(o.mode)||o.endScreen)return;const two=spreadOn();const BW=(st.clientWidth-(two?2:0))/(two?2:1),BH=st.clientHeight;const ns=[];
 for(let i=1;i<=(two?4:3);i++)ns.push(o.pg+(o.shown||1)-1+i);ns.push(o.pg-1);if(two)ns.push(o.pg-2);
+if(o.doc.warm)ns.filter(n=>n>=1&&n<=o.total).forEach(n=>o.doc.warm(n));/* baixa as próximas em paralelo; desenha em seguida, uma por vez */
 setTimeout(()=>{ns.filter(n=>n>=1&&n<=o.total).reduce((pr,n)=>pr.then(()=>U.rd===o?renderPg(o,n,BW,BH):null).catch(()=>{}),Promise.resolve())},60)}
 async function drawPages(anim){const o=U.rd;if(!o||!o.doc)return;const st=$('stg');if(!st)return;const m=o.mode;
 if(isWeb(m)){updateBars();return webtoon2()}
@@ -998,7 +999,7 @@ if(!list.length)throw new Error('Não achei páginas (imagens) dentro desse arqu
 function imgDoc(ents){const cache=new Map();
 const load=i=>{if(cache.has(i)){const v=cache.get(i);cache.delete(i);cache.set(i,v);return v}const p=ents[i].get().then(d=>createImageBitmap(new Blob([d])));cache.set(i,p);p.catch(()=>cache.delete(i));
  while(cache.size>12){const k=cache.keys().next().value;const o=cache.get(k);cache.delete(k);setTimeout(()=>o.then(b=>b.close&&b.close()).catch(()=>{}),4000)}return p};
-return{numPages:ents.length,async getPage(n){const b=await load(n-1);const W=b.width,H=b.height;return{getViewport:({scale})=>({width:W*scale,height:H*scale,scale}),cleanup(){},
+return{numPages:ents.length,warm(n){if(n>=1&&n<=ents.length)load(n-1).catch(()=>{})},async getPage(n){const b=await load(n-1);const W=b.width,H=b.height;return{getViewport:({scale})=>({width:W*scale,height:H*scale,scale}),cleanup(){},
  render:({canvasContext:x,viewport:vp})=>({promise:(async()=>{let bb=await load(n-1);if(!bb.width){cache.delete(n-1);bb=await load(n-1)}x.imageSmoothingQuality='high';x.fillStyle='#fff';x.fillRect(0,0,vp.width,vp.height);x.drawImage(bb,0,0,vp.width,vp.height)})()})}},
  destroy(){cache.forEach(p=>p.then(b=>b.close&&b.close()).catch(()=>{}));cache.clear()}}}
 /* RAR comprimido: usa o UnRAR oficial compilado para o navegador (unrar.mjs + unrar.wasm, carregados só quando precisa) */
