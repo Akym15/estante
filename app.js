@@ -1,4 +1,4 @@
-const APPV='2026-12-25g';
+const APPV='2026-12-25h';
 const pdfReady=()=>Promise.race([window.__pdfReady||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
 const PDFX={wasmUrl:new URL('./',location.href).href,isEvalSupported:false};
 
@@ -129,7 +129,7 @@ const deco=(k,i)=>{const [w,h,inner,src]=DECO[k];if(src)return`<div class="dec d
 /* Coleções de HQ: cada pasta dentro de HQs vira um box (DC Absoluto, X-Men...) */
 const topOf=w=>w.top||w.col||w.t;
 function entriesOf(list){const out=[],cs=new Map();list.forEach(w=>{if(w.k==='hq'&&w.src==='drive'){const k=topOf(w);if(!cs.has(k)){const c={coll:1,id:'col:'+k,t:k,k:'hq',a:'',ws:[]};cs.set(k,c);out.push(c)}cs.get(k).ws.push(w)}else out.push(w)});
-return out.map(e=>{if(!e.coll)return e;if(e.ws.length===1)return e.ws[0];e.ws.sort((a,b)=>natCmp(a.ord||a.t,b.ord||b.t));const gm={};e.ws.forEach(w=>{gm[w.g]=(gm[w.g]||0)+1});e.g=Object.entries(gm).sort((a,b)=>b[1]-a[1])[0][0];e.n=e.ws.reduce((a,w)=>a+(w.n||0),0);return e})}
+return out.map(e=>{if(!e.coll)return e;if(e.ws.length===1)return e.ws[0];e.ws.sort(hqCmp);const gm={};e.ws.forEach(w=>{gm[w.g]=(gm[w.g]||0)+1});e.g=Object.entries(gm).sort((a,b)=>b[1]-a[1])[0][0];e.n=e.ws.reduce((a,w)=>a+(w.n||0),0);return e})}
 const collCov=c=>{const w=c.ws.find(x=>x.vols&&volCover(x,x.vols[0].v))||c.ws[0];return{...w,t:c.t,a:c.ws.length+' títulos'}};
 const bxUrl=u=>String(u).replace(/['\\)"]/g,'');
 function collBox(c,bw){const own=(S.bxImg||{})[c.id];let art='';
@@ -138,9 +138,9 @@ else{const pool=c.ws.map(w=>w.vols?volCover(w,w.vols[0].v):null).filter(Boolean)
  art=picks.length?`<span class="bx-col">${picks.map(u=>`<i style="background-image:url('${bxUrl(u)}')"></i>`).join('')}</span>`:''}
 const isR=c.ws.some(w=>S.prog[w.id]&&reading().some(r=>r.id===w.id));const col=c.ws[0]?serColor(c.ws[0]):'#7D1023';
 return pbox({act:`data-act="coll" data-v="${esc(c.t)}"`,t:c.t,sub:`${c.ws.length} títulos · ${c.n} edições`,c:col,bw,art,isR,th:/^dc\b|dc comics/i.test(c.t)?'metal':c.ws[0]?bxTheme(c.ws[0]):'lacquer',aria:`${esc(c.t)}, ${c.ws.length} títulos`})}
-function collPage(){const name=U.coll;const ws=WORKS.filter(w=>w.k==='hq'&&w.src==='drive'&&topOf(w)===name).sort((a,b)=>natCmp(a.ord||a.t,b.ord||b.t));if(!ws.length){U.coll=null;return lib()}
+function collPage(){const name=U.coll;const ws=WORKS.filter(w=>w.k==='hq'&&w.src==='drive'&&topOf(w)===name).sort(hqCmp);if(!ws.length){U.coll=null;return lib()}
 if(online())queueCovers(ws.map(w=>w.vols&&w.vols[0]).filter(Boolean),1);
-const subs=new Map([[name,[]]]);[...new Set(ws.map(w=>w.col&&w.col!==name&&w.col!==w.t?w.col:name))].sort(natCmp).forEach(k=>{if(!subs.has(k))subs.set(k,[])});ws.forEach(w=>{const k=w.col&&w.col!==name&&w.col!==w.t?w.col:name;if(!subs.has(k))subs.set(k,[]);subs.get(k).push(w)});if(!subs.get(name).length)subs.delete(name);
+const subs=new Map();{const sk=w=>w.col&&w.col!==name&&w.col!==w.t?w.col:name;const rk={};ws.forEach(w=>{const k=sk(w);rk[k]=Math.min(rk[k]??1e9,guideRank(w))});[...new Set(ws.map(sk))].sort((a,b)=>(rk[a]-rk[b])||natCmp(a,b)).forEach(k=>{if(!subs.has(k))subs.set(k,[])})}ws.forEach(w=>{const k=w.col&&w.col!==name&&w.col!==w.t?w.col:name;if(!subs.has(k))subs.set(k,[]);subs.get(k).push(w)});if(subs.has(name)&&!subs.get(name).length)subs.delete(name);
 const mainW=($('main').clientWidth||900)-(innerWidth<600?40:110);const mw=mainW-(innerWidth<600?50:70);const id='col:'+name;const ed=ws.reduce((a,w)=>a+(w.n||0),0);
 $('main').innerHTML=`<button data-act="cback" style="margin-bottom:16px">← Biblioteca</button>
 <div class="hd" style="margin-bottom:10px"><h1 style="font-size:clamp(32px,4.4vw,46px)">${esc(name)}</h1><span class="small">HQs · ${ws.length} títulos · ${ed} edições</span></div>
@@ -522,6 +522,11 @@ eras:[{n:'Era clássica · Claremont (1975–1991)',d:'A base de tudo que veio d
  {t:'Pecados de Sinistro',y:'2023',st:2,m:/pecados de sinistro|dom[íi]nio|imorais|noturnos|tempestade e a irmandade/i,d:'Evento de Gillen: um universo onde Sinistro venceu. Leia logo depois de Imortais X-Men.'},
  {t:'Dias do Demônio',y:'2021',st:1,m:/dias do dem[ôo]nio/i,d:'Peach Momoko reimagina os X-Men no Japão antigo. Lindo de ver, à parte da cronologia.'}]}]}];
 (()=>{const a=GUIAS.find(g=>g.id==='dc'),d=GUIAS.find(g=>g.id==='dcc');if(a&&d){a.eras.forEach(e=>d.eras.push({...e,n:'Universo Absoluto · '+e.n}));GUIAS.splice(GUIAS.indexOf(a),1)}})();
+/* Ordem do guia de leitura: as HQs da biblioteca aparecem na mesma ordem do guia; o que não está no guia vem depois, na ordem das pastas */
+var GR=null;function guideRank(w){if(!GR){GR=new Map()}if(GR.has(w.id))return GR.get(w.id);let r=1e6;const tops=[topOf(w),w.col,...(w.anc||[])].filter(Boolean);
+ for(const g of GUIAS){if(!tops.includes(g.col))continue;if(g.excl&&(g.excl.test(w.col||'')||(w.anc||[]).some(a=>g.excl.test(a))))continue;let i=0;for(const e of g.eras)for(const it of e.it){if(r===1e6&&(it.m.test(w.t)||(w.col&&w.col!==g.col&&it.m.test(w.col))))r=i;i++}if(r<1e6)break}
+ GR.set(w.id,r);return r}
+const hqCmp=(a,b)=>(guideRank(a)-guideRank(b))||natCmp(a.ord||a.t,b.ord||b.t);
 function guia(){const owned=g=>WORKS.filter(w=>w.k==='hq'&&w.src==='drive'&&(topOf(w)===g.col||w.col===g.col||(w.anc||[]).includes(g.col))&&!(g.excl&&(g.excl.test(w.col||'')||(w.anc||[]).some(a=>g.excl.test(a)))));
 const tabs=GUIAS.map(g=>({g,ws:owned(g)}));if(!U.guia||!GUIAS.some(g=>g.id===U.guia))U.guia=(tabs.find(t=>t.ws.length)||tabs[0]).g.id;const T=tabs.find(t=>t.g.id===U.guia),G=T.g,ws=T.ws;const f=U.gf||'todas';
 const used=new Set();let num=0;const starS=n=>n?`<span class="gst" aria-label="${n} de 3 estrelas">${'★'.repeat(n)}<i>${'★'.repeat(3-n)}</i></span>`:'<span class="gst new">nova</span>';
@@ -658,7 +663,7 @@ S.cfg=S.cfg||{};S.cfg.clientId=S.cfg.clientId||'691017462583-qt85ldlka7fm70edicm
 /* Volumes lidos: guarda quais foram terminados (antes era só "até qual", e abrir o 10 marcava 1–9 como lidos) */
 function doneSet(w){const p=S.prog[w.id];if(!p)return new Set();if(!Array.isArray(p.done)){const pre=w.t+' '+unit(w)+' ';p.done=[...new Set((S.log||[]).filter(l=>String(l.t).startsWith(pre)).map(l=>+String(l.t).slice(pre.length)).filter(n=>n>0))];p.read=p.done.length}return new Set(p.done)}
 function markDone(w,v){const p=S.prog[w.id];if(!p)return;doneSet(w);if(!p.done.includes(v))p.done.push(v);p.read=p.done.length}
-function rebuildWorks(){(S.lib||[]).forEach(w=>{if(w.k0==null)w.k0=w.k;const o=(S.ovr||{})[w.id]||{};const k=o.k||w.k0;w.web=k==='webtoon'||(!o.k&&w.web0);w.k=k==='webtoon'?'manga':k});WORKS=[...(S.lib.length?S.lib:BASE),...S.extra];WORKS.forEach(w=>{if(S.prog[w.id]&&w.k!=='livro')doneSet(w)})}
+function rebuildWorks(){GR=null;(S.lib||[]).forEach(w=>{if(w.k0==null)w.k0=w.k;const o=(S.ovr||{})[w.id]||{};const k=o.k||w.k0;w.web=k==='webtoon'||(!o.k&&w.web0);w.k=k==='webtoon'?'manga':k});WORKS=[...(S.lib.length?S.lib:BASE),...S.extra];WORKS.forEach(w=>{if(S.prog[w.id]&&w.k!=='livro')doneSet(w)})}
 (S.lib||[]).forEach(w=>{if(w.mdV!==6){delete w.mdId;delete w.kId;delete w.vcov;delete w.vm;delete w.mdMax;delete w.mdAt;w.mdV=6}});rebuildWorks();setTimeout(()=>{try{mdAll()}catch(e){}},1500);
 const vkey=(w,v)=>w.vols?(w.vols.find(x=>x.v===v)||{}).id:null;
 const vlist=w=>w.vols?w.vols.map(x=>x.v):Array.from({length:w.n||1},(_,i)=>i+1);
