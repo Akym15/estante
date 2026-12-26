@@ -22,6 +22,14 @@ on:
         description: 'Renomear: padrão=>novo;padrão=>novo'
         required: false
         default: ''
+      incl:
+        description: 'Só estes (regex)'
+        required: false
+        default: ''
+      redraw:
+        description: 'Autorizados a redesenhar em 2x (regex)'
+        required: false
+        default: ''
       list_only:
         description: 'Só listar (1)'
         required: false
@@ -50,5 +58,7 @@ jobs:
           LIST_ONLY: ${{ github.event.inputs.list_only }}
           EXCL: ${{ github.event.inputs.excl }}
           RENAME: ${{ github.event.inputs.rename }}
+          INCL: ${{ github.event.inputs.incl }}
+          REDRAW: ${{ github.event.inputs.redraw }}
           BUDGET_MIN: '320'
         run: GAS_URL="$(tr -d ' \n\r' < tools/gas-url.txt)" python tools/importar.py

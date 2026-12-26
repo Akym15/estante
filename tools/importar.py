@@ -12,6 +12,8 @@ IDS = [x.strip() for x in os.environ.get("IDS", "").split(",") if x.strip()]
 JOBS = [tuple(x.split("|", 1)) for x in os.environ.get("JOBS", "").split(";") if "|" in x]
 LIST_ONLY = os.environ.get("LIST_ONLY", "") == "1"
 EXCL = re.compile(os.environ["EXCL"], re.I) if os.environ.get("EXCL") else None   # caminho/nome a deixar de fora
+INCL = re.compile(os.environ["INCL"], re.I) if os.environ.get("INCL") else None   # só estes
+REDRAW = re.compile(os.environ["REDRAW"], re.I) if os.environ.get("REDRAW") else None   # autorizados a redesenhar em 2x as páginas que não saem idênticas
 RENAME = [tuple(x.split("=>", 1)) for x in os.environ.get("RENAME", "").split(";") if "=>" in x]   # "padrão=>novo nome"
 T0 = time.time(); BUDGET = float(os.environ.get("BUDGET_MIN", "320")) * 60
 
@@ -71,6 +73,8 @@ def main():
         items = sorted(list_public(src), key=lambda x: (x[2] != "", natkey(x[2] + x[1])))
         print(f"Pasta {src}: {len(items)} PDFs", flush=True)
         for fid, name, path in items:
+            if INCL and not INCL.search(path + name):
+                continue
             if EXCL and EXCL.search(path + name):
                 print(f"   (fora) {path}{name}", flush=True); continue
             print(f"   {path}{name}", flush=True)
@@ -90,12 +94,12 @@ def main():
                     base = new.strip(); break
             cbz = base + ".cbz"
             try:
-                blob, st = C.convert_pdf(data, True)
+                blob, st = C.convert_pdf(data, True, bool(REDRAW and REDRAW.search(name)))
             except C.Strict as e:
                 kept += 1; print(f"[{i}/{len(IDS)}] MANTIDO (não sai idêntico): {name}: {e}", flush=True); continue
             C.upload(blob, cbz, dest)
             ok += 1
-            print(f"[{i}/{len(IDS)}] OK {cbz}: {st['pages']} pág. ({st['jpg']} JPEG idênticas, {st['png']} PNG mesmos pixels{', capa redesenhada' if st['capa'] else ''}) · {len(data)/1e6:.0f} MB → {len(blob)/1e6:.0f} MB", flush=True)
+            print(f"[{i}/{len(IDS)}] OK {cbz}: {st['pages']} pág. ({st['jpg']} JPEG idênticas, {st['png']} PNG mesmos pixels{', capa redesenhada' if st['capa'] else ''}{(', %d redesenhadas em 2x' % st['redesenhadas']) if st.get('redesenhadas') else ''}) · {len(data)/1e6:.0f} MB → {len(blob)/1e6:.0f} MB", flush=True)
             C.report({"estado": "rodando", "inicio": int(T0), "fases": [{"nome": "Importando", "total": len(IDS), "feitos": i, "bytes": len(IDS), "bytesFeitos": i, "aguardando": 0}], "convertidos": ok, "mantidos": kept, "erros": err, "atual": re.sub(r"\s*vol.*$", "", base, flags=re.I), "atualizado": int(time.time())})
         except Exception as e:
             err += 1; print(f"[{i}/{len(IDS)}] ERRO {fid}: {e}", flush=True)
