@@ -1,4 +1,4 @@
-const C='estante-v43';
+const C='estante-v44';
 const SHELL=['./','index.html','app.js','manifest.webmanifest','banner.jpg','pen.webp','livro.webp','icon-192.png','icon-512.png',
 'pdf.min.mjs','pdf.worker.min.mjs','unrar.mjs','unrar.wasm'];
 const IMG=['s4.anilist.co','media.kitsu.app','uploads.mangadex.org','covers.openlibrary.org','books.google.com','books.googleusercontent.com','covers.openlibrary.org','fonts.gstatic.com','fonts.googleapis.com','cdnjs.cloudflare.com'];
