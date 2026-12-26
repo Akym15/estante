@@ -97,7 +97,8 @@ def main():
             base = re.sub(r"(\.pdf)+$", "", name, flags=re.I).strip()
             for pat, new in RENAME:
                 if re.search(pat, base, re.I):
-                    base = new.strip(); break
+                    # com \1 no novo nome, mantém o número capturado (ex.: o volume); senão troca o nome todo
+                    base = re.sub(pat, new.strip(), base, count=1, flags=re.I).strip() if re.search(r"\\\d", new) else new.strip(); break
             cbz = base + ".cbz"
             try:
                 blob, st = C.convert_pdf(data, True, bool(REDRAW and REDRAW.search(name)))
