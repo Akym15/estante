@@ -1,0 +1,32 @@
+name: Importar mangá de pasta compartilhada
+on:
+  workflow_dispatch:
+    inputs:
+      dest:
+        description: 'Pasta de destino na Biblioteca'
+        required: true
+      ids:
+        description: 'IDs dos PDFs, separados por vírgula'
+        required: true
+permissions:
+  id-token: write
+  contents: read
+concurrency:
+  group: importar
+  cancel-in-progress: false
+jobs:
+  importar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pikepdf pillow numpy pypdfium2 requests
+      - name: Importar e converter
+        env:
+          DEST: ${{ github.event.inputs.dest }}
+          IDS: ${{ github.event.inputs.ids }}
+          BUDGET_MIN: '320'
+        run: GAS_URL="$(tr -d ' \n\r' < tools/gas-url.txt)" python tools/importar.py
