@@ -1,4 +1,4 @@
-const APPV='2026-12-26c';
+const APPV='2026-12-26d';
 const pdfReady=()=>Promise.race([window.__pdfReady||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
 const PDFX={wasmUrl:new URL('./',location.href).href,isEvalSupported:false};
 
@@ -43,7 +43,7 @@ const save=()=>{S.updatedAt=Date.now();saveLocal();clearTimeout(pushT);pushT=set
 let dict=null,smp=null;
 const U={group:S.group||'tipo',lview:S.lview||'estante',face:(S.faceV===2&&S.face!=='lombada'?S.face:'box')||'box',pt:'atual',psel:null,kind:'all',gen:'Todos',ltab:'all',q:'',series:null,more:24,loading:{},rd:null,rmode:'manga'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fd=d=>{const p=String(d).split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:esc(d)};
+const fd=d=>{const p=String(d).split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:p.length===2?['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+p[1]-1]+'/'+p[0]:esc(d)};
 const today=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
 const nf=n=>Math.round(n).toLocaleString('pt-BR');
 const $=id=>document.getElementById(id);
@@ -372,18 +372,25 @@ m.innerHTML=`<form class="mbox" id="kf"><h2 id="mt">Registrar leitura</h2><p cla
 <div class="fg"><label class="full">Obra<input id="kt" list="kl" required value="${esc(pre||'')}"><datalist id="kl">${opts}</datalist></label>
 <label>Tipo<select id="kk"><option value="livro">Livro</option><option value="manga">Mangá</option><option value="hq">HQ</option></select></label><label>Páginas no total<input id="kp" type="number" min="1"></label>
 <label>Estou na página<input id="kg" type="number" min="0"></label><label style="display:flex;align-items:center;gap:8px;flex-direction:row;padding-top:18px;color:var(--ink)"><input id="kf2" type="checkbox" style="min-height:0;width:20px;height:20px"> Terminei</label>
-<label>Data<input id="kd" type="date" value="${today()}"></label><label>Nota<select id="kr"><option value="0">Sem nota</option>${[5,4,3,2,1].map(n=>`<option value="${n}">${'★'.repeat(n)}</option>`).join('')}</select></label></div>
+<label class="full">Quando li <span class="small" style="font-weight:400">(se não lembrar o mês ou o dia, deixe em branco)</span><span style="display:flex;gap:8px"><input id="ky" type="number" min="1950" max="2100" value="${new Date().getFullYear()}" aria-label="Ano" style="flex:1.2"><select id="km" aria-label="Mês" style="flex:1.4"><option value="">Mês: não sei</option>${['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'].map((n,i)=>`<option value="${i+1}"${i===new Date().getMonth()?' selected':''}>${n}</option>`).join('')}</select><input id="kdd" type="number" min="1" max="31" placeholder="Dia" value="${new Date().getDate()}" aria-label="Dia" style="flex:1"></span></label><label>Nota<select id="kr"><option value="0">Sem nota</option>${[5,4,3,2,1].map(n=>`<option value="${n}">${'★'.repeat(n)}</option>`).join('')}</select></label></div>
 <div class="acts" style="justify-content:space-between"><button type="button" data-act="lookup" id="lkb" style="display:none">Buscar páginas e dados</button><span style="display:flex;gap:8px;margin-left:auto"><button type="button" data-act="mclose">Cancelar</button><button class="pri">Salvar</button></span></div><p id="ke" class="small" style="color:var(--wine);margin:8px 0 0"></p></form>`;
 m.classList.add('show');fillFromWork();if(dict)$('mic').style.display='grid';$('lkb').style.display='';
-$('kp').oninput=()=>{delete $('kp').dataset.auto};$('kt').oninput=()=>{fillFromWork();clearTimeout(U.apT);U.apT=setTimeout(autoPages,900)};$('kf2').onchange=()=>{if($('kf2').checked)autoPages(true)};$('kv').onchange=()=>parseSpeech($('kv').value);
+$('kp').oninput=()=>{delete $('kp').dataset.auto};$('km').onchange=()=>{if(!$('km').value)$('kdd').value=''};$('kt').oninput=()=>{fillFromWork();clearTimeout(U.apT);U.apT=setTimeout(autoPages,900)};$('kf2').onchange=()=>{if($('kf2').checked)autoPages(true)};$('kv').onchange=()=>parseSpeech($('kv').value);
 $('kf').onsubmit=e=>{e.preventDefault();const t=$('kt').value.trim(),pp=+$('kp').value,pg=+$('kg').value,fin=$('kf2').checked,k=$('kk').value,r=+$('kr').value;
 if(!t){$('ke').textContent='Informe a obra.';return}if(!(pp>0)){$('ke').textContent='Informe o total de páginas (ou use “Buscar páginas”).';return}if(!fin&&!(pg>0)){$('ke').textContent='Informe a página ou marque “Terminei”.';return}
-let w=WORKS.find(x=>x.t.toLowerCase()===t.toLowerCase());
-if(!w){w={id:'x'+Date.now().toString(36),t,a:U.look?.autor||'',k,g:U.look?.genero||'Ficção',pp,n:k==='livro'?undefined:(U.look?.volumes||1),c:['#6B3F2A','#2D5C7A','#5E6B4E','#8A3C5C','#3B3F46'][Math.floor(Math.random()*5)],src:k==='livro'?'kindle':'drive'};S.extra.push(w);WORKS.push(w)}
+const d=readDate();if(!d){$('ke').textContent='Informe pelo menos o ano.';return}
+const {base,v}=parseTV(t);const lc=base.toLowerCase();
+let w=WORKS.find(x=>x.t.toLowerCase()===t.toLowerCase())||WORKS.find(x=>x.t.toLowerCase()===lc)||WORKS.find(x=>x.t.toLowerCase().startsWith(lc)&&lc.length>3);
+if(!w){w={id:'x'+Date.now().toString(36),t:v&&k!=='livro'?base:t,a:U.look?.autor||'',k,g:U.look?.genero||'Ficção',pp:v||k==='livro'?pp:190,n:k==='livro'?undefined:(U.look?.volumes||v||1),c:['#6B3F2A','#2D5C7A','#5E6B4E','#8A3C5C','#3B3F46'][Math.floor(Math.random()*5)],src:k==='livro'?'kindle':'drive'};S.extra.push(w);WORKS.push(w)}
 if(r)S.rate[w.id]=r;
-if(w.k==='livro'){if(fin){S.prog[w.id]={pg:w.pp};S.log.push({t:w.t,pp:w.pp,d:$('kd').value||today(),k:'livro',r})}else S.prog[w.id]={pg:Math.min(pg,w.pp)}}
-else{const p=S.prog[w.id]||(S.prog[w.id]={v:1,p:0,read:0,done:[]});if(fin){S.log.push({t:w.t+' '+unit(w)+' '+p.v,pp:w.pp,d:$('kd').value||today(),k:w.k});markDone(w,p.v);if(p.v<w.n){p.v++;p.p=0}else p.p=100}else p.p=Math.min(100,Math.round(pg/w.pp*100))}
+if(w.k==='livro'){if(fin){S.prog[w.id]={pg:w.pp};S.log.push({t:w.t,pp,d,k:'livro',r})}else S.prog[w.id]={pg:Math.min(pg,w.pp)}}
+else{const p=S.prog[w.id]||(S.prog[w.id]={v:1,p:0,read:0,done:[]});p.at=Date.now();
+ if(fin&&v){/* um volume */S.log.push({t:w.t+' '+unit(w)+' '+v,pp,d,k:w.k,r});markDone(w,v);const nx=(w.vols||[]).map(x=>x.v).filter(x=>x>v).sort((a,b)=>a-b)[0];if(v>=p.v){p.v=nx||v;p.p=nx?0:100}}
+ else if(fin){/* a obra inteira */S.log.push({t:w.t+' (completo)',pp,d,k:w.k,r});const vs=(w.vols||[]).map(x=>x.v);(vs.length?vs:Array.from({length:w.n||1},(_,i)=>i+1)).forEach(x=>markDone(w,x));p.v=Math.max(...(vs.length?vs:[w.n||1]));p.p=100}
+ else{if(v)p.v=v;p.p=Math.min(100,Math.round(pg/(v?pp:w.pp)*100))}}
 if(U.look&&U.look.capa)w.cover=U.look.capa;U.look=null;save();m.classList.remove('show');render()}}
+/* Data do registro: ano obrigatório; mês e dia opcionais (guarda "2024", "2024-03" ou "2024-03-15") */
+function readDate(){const y=+$('ky').value,mo=+$('km').value,dd=+$('kdd').value;if(!(y>=1950&&y<=2100))return'';if(!mo)return String(y);const m2=String(mo).padStart(2,'0');if(!dd)return y+'-'+m2;const last=new Date(y,mo,0).getDate();return y+'-'+m2+'-'+String(Math.min(dd,last)).padStart(2,'0')}
 function fillFromWork(){const w=WORKS.find(x=>x.t.toLowerCase()===$('kt').value.trim().toLowerCase());if(!w)return;$('kk').value=w.k;$('kp').value=w.pp;$('kp').dataset.auto=1;const p=S.prog[w.id];if(p)$('kg').value=w.k==='livro'?p.pg:Math.round(p.p/100*w.pp);$('ks').textContent=w.k==='livro'?'':'Página dentro do '+unit(w)+' '+(p?p.v:1)+'.'}
 /* Páginas automáticas ao registrar: "Claymore" = obra inteira; "Claymore - Volume 1" (ou vol 1, v1, #1) = só esse volume.
    Primeiro olha a sua biblioteca (conta as páginas dos volumes); se não tiver, busca na internet (Google Books / AniList). */
