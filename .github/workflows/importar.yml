@@ -3,11 +3,21 @@ on:
   workflow_dispatch:
     inputs:
       dest:
-        description: 'Pasta de destino na Biblioteca'
-        required: true
+        description: 'Pasta de destino na Biblioteca (para ids)'
+        required: false
+        default: ''
       ids:
         description: 'IDs dos PDFs, separados por vírgula'
-        required: true
+        required: false
+        default: ''
+      jobs:
+        description: 'destino|pasta_compartilhada;destino|pasta...'
+        required: false
+        default: ''
+      list_only:
+        description: 'Só listar (1)'
+        required: false
+        default: '0'
 permissions:
   id-token: write
   contents: read
@@ -28,5 +38,7 @@ jobs:
         env:
           DEST: ${{ github.event.inputs.dest }}
           IDS: ${{ github.event.inputs.ids }}
+          JOBS: ${{ github.event.inputs.jobs }}
+          LIST_ONLY: ${{ github.event.inputs.list_only }}
           BUDGET_MIN: '320'
         run: GAS_URL="$(tr -d ' \n\r' < tools/gas-url.txt)" python tools/importar.py

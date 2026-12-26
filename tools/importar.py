@@ -6,8 +6,11 @@ import requests
 sys.path.insert(0, os.path.dirname(__file__))
 import convert as C
 
-DEST = os.environ["DEST"]
+DEST = os.environ.get("DEST", "")
 IDS = [x.strip() for x in os.environ.get("IDS", "").split(",") if x.strip()]
+# JOBS: "destino|pasta_compartilhada;destino|pasta_compartilhada" (lê a pasta pública e as subpastas)
+JOBS = [tuple(x.split("|", 1)) for x in os.environ.get("JOBS", "").split(";") if "|" in x]
+LIST_ONLY = os.environ.get("LIST_ONLY", "") == "1"
 T0 = time.time(); BUDGET = float(os.environ.get("BUDGET_MIN", "320")) * 60
 
 
@@ -30,11 +33,49 @@ def public_download(fid):
             print(f"  tentando de novo: {e}", flush=True); time.sleep(10 * (n + 1))
 
 
+def natkey(t):
+    return [int(x) if x.isdigit() else x.lower() for x in re.split(r"(\d+)", t)]
+
+
+def list_public(folder, depth=0, path=""):
+    """Lista uma pasta compartilhada com 'qualquer pessoa com o link' (sem login), entrando nas subpastas."""
+    r = requests.get(f"https://drive.google.com/embeddedfolderview?id={folder}", timeout=60)
+    if r.status_code != 200:
+        raise RuntimeError(f"não consegui abrir a pasta {folder} ({r.status_code}); ela precisa estar compartilhada com 'qualquer pessoa com o link'")
+    html = r.text; out = []
+    for m in re.finditer(r'<div class="flip-entry" id="entry-([\w-]+)".*?<div class="flip-entry-title">([^<]*)</div>', html, re.S):
+        fid, name = m.group(1), m.group(2).strip()
+        block = m.group(0)
+        if "/drive/folders/" in block or "folder" in block.lower() and not name.lower().endswith(".pdf"):
+            if depth < 2:
+                out += list_public(fid, depth + 1, path + name + " / ")
+            continue
+        if name.lower().endswith(".pdf"):
+            out.append((fid, name, path))
+    return out
+
+
+def run_ids(dest, items):
+    global DEST
+    DEST = dest
+    return items
+
+
 def main():
     if not C.GAS_URL:
         sys.exit("Falta o endereço do script.")
+    work = [(DEST, fid) for fid in IDS]
+    for dest, src in JOBS:
+        items = sorted(list_public(src), key=lambda x: (x[2] != "", natkey(x[2] + x[1])))
+        print(f"Pasta {src}: {len(items)} PDFs", flush=True)
+        for fid, name, path in items:
+            print(f"   {path}{name}", flush=True)
+            work.append((dest, fid))
+    if LIST_ONLY:
+        return
     ok = kept = err = 0
-    for i, fid in enumerate(IDS, 1):
+    IDS[:] = [w[1] for w in work]
+    for i, (dest, fid) in enumerate(work, 1):
         if time.time() - T0 > BUDGET:
             print("Tempo acabou; rode de novo para continuar (o que já foi enviado é pulado).", flush=True); break
         try:
@@ -45,7 +86,7 @@ def main():
                 blob, st = C.convert_pdf(data, True)
             except C.Strict as e:
                 kept += 1; print(f"[{i}/{len(IDS)}] MANTIDO (não sai idêntico): {name}: {e}", flush=True); continue
-            C.upload(blob, cbz, DEST)
+            C.upload(blob, cbz, dest)
             ok += 1
             print(f"[{i}/{len(IDS)}] OK {cbz}: {st['pages']} pág. ({st['jpg']} JPEG idênticas, {st['png']} PNG mesmos pixels{', capa redesenhada' if st['capa'] else ''}) · {len(data)/1e6:.0f} MB → {len(blob)/1e6:.0f} MB", flush=True)
             C.report({"estado": "rodando", "inicio": int(T0), "fases": [{"nome": "Importando", "total": len(IDS), "feitos": i, "bytes": len(IDS), "bytesFeitos": i, "aguardando": 0}], "convertidos": ok, "mantidos": kept, "erros": err, "atual": re.sub(r"\s*vol.*$", "", base, flags=re.I), "atualizado": int(time.time())})
