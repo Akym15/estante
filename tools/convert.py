@@ -19,6 +19,7 @@ ALLOW_COVER = os.environ.get("ALLOW_COVER", "1") == "1"
 DRY_RUN = os.environ.get("DRY_RUN", "") == "1"      # só testa: baixa e converte, não envia nem move nada
 MAX_FILES = int(os.environ.get("MAX_FILES", "0") or 0)
 # arquivos que o Levi autorizou redesenhar (texto dos balões em vetor): só as páginas que não saem idênticas, com o dobro da resolução da imagem
+AUTO_REDRAW_MAX = int(os.environ.get("AUTO_REDRAW_MAX", "5") or 0)
 REDRAW_IDS = set(x.strip() for x in os.environ.get("REDRAW_IDS", "").split(",") if x.strip())
 T0 = time.time()
 
@@ -337,6 +338,9 @@ def convert_pdf(pdf_bytes, allow_cover=True, redraw2x=False):
         maxw = max(maxw, w)
         stats[ext] += 1
         files.append((f"p{str(i + 1).zfill(pad)}.{ext}", data))
+    # regra combinada com o Levi: se só poucas páginas (até AUTO_REDRAW_MAX) não saem idênticas, redesenha essas em 2x sozinho
+    if bad and not redraw2x and not (allow_cover and bad == [0]) and len(bad) <= AUTO_REDRAW_MAX:
+        redraw2x = True
     if bad and redraw2x:
         for b in bad:
             iw = page_image_width(pages[b]) or maxw or 1600
@@ -429,7 +433,7 @@ def upload(blob, name, parent):
     raise RuntimeError("envio incompleto")
 
 
-CONV_VERSION = "v4"   # muda quando o conversor aprende casos novos: arquivos mantidos antes são tentados de novo
+CONV_VERSION = "v5"   # muda quando o conversor aprende casos novos: arquivos mantidos antes são tentados de novo
 ROOT_NAMES = {"1pqNl420kwvdILFjgBkKp69n9Zpx7OihY": "Mangás", "1edoqe3A_TIZ6e2cYXnghpDEGOkc9m4v-": "HQs"}
 
 

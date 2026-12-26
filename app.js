@@ -1,4 +1,4 @@
-const APPV='2026-12-25j';
+const APPV='2026-12-26a';
 const pdfReady=()=>Promise.race([window.__pdfReady||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
 const PDFX={wasmUrl:new URL('./',location.href).href,isEvalSupported:false};
 
@@ -721,9 +721,14 @@ const vmF={};if(volMap)vols.forEach(x=>{vmF[String(x.v)]=String(x.vf);delete x.v
 const o=old['d_'+f.id]||{};vols.forEach(x=>{const ov=(o.vols||[]).find(y=>y.id===x.id);if(ov&&ov.pages)x.pages=ov.pages});
 const isCap=volMap||k!=='hq'&&k!=='livro'&&(vols.length>150||vols.slice(0,5).some(x=>/cap[ií]tulo|cap\.?\s*\d|chapter|ch\.?\s*\d/i.test(x.name)));let tt=clean(f.name).replace(/\s*@\S+/g,'');if(/^\(?\d{4}\)?$/.test(tt)&&par)tt=par+' ('+tt.replace(/[()]/g,'')+')';else if(par&&/^(ano|vol(ume)?\.?|parte|livro|temporada|fase|arco)\s*([ivx]+|\d+)$/i.test(tt))tt=par+' – '+tt.replace(/^./,c=>c.toUpperCase());lib.push({...o,...(volMap?{vm:vmF,vmSrc:'pasta',vmEst:null}:o.vmSrc==='pasta'?{vm:null,vmSrc:null}:{}),cap:isCap,id:'d_'+f.id,t:o.tt||tt,top:top||tt,ord:f.name,anc,k:k==='webtoon'?'manga':k,k0:k==='webtoon'?'manga':k,web0:k==='webtoon',n:vols.length,vols,src:'drive',c:o.c||colorFor(f.name),a:o.a||'',g:(o.g&&o.g!==col&&o.g!==o.col&&o.g!=='Sem gênero')?o.g:(k==='hq'?'Super-heróis':'Sem gênero'),col:col||null,pp:o.pp||(k==='hq'?32:k==='livro'?300:190)})};
 const addFile=(x,k)=>{const o=old['f_'+x.id]||{};lib.push({...o,id:'f_'+x.id,t:o.tt||clean(x.name),k:k==='webtoon'?'manga':k,k0:k==='webtoon'?'manga':k,web0:k==='webtoon',n:1,vols:[{v:1,id:x.id,name:x.name,size:+x.size||0,pages:o.vols?.[0]?.pages}],src:'drive',c:o.c||colorFor(x.name),a:o.a||'',g:o.g||'Sem gênero',pp:o.pp||(k==='livro'?300:k==='hq'?32:190)})};
+/* Lê os mangás primeiro e já mostra; depois HQs e livros. Várias pastas ao mesmo tempo. */
+const kOrd=f=>({manga:0,webtoon:1,hq:2,livro:3}[kindOf(f.name)||'manga']??4);top.sort((a,b)=>kOrd(a)-kOrd(b));const done=new Set();const oldLib=S.lib.slice();
+const pool=async(items,fn,n=4)=>{let i=0;await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(i<items.length){const x=items[i++];await fn(x)}}))};
 for(const f of top){const k=kindOf(f.name);if(f.mimeType===FOLDER){U.scan='Lendo '+f.name+'…';render();
-if(k){const ch=await listQ(`'${f.id}' in parents and trashed=false`);for(const c of ch){if(c.mimeType===FOLDER)await addSeries(c,k,undefined,0,clean(c.name).replace(/\s*@\S+/g,''));else if(c.mimeType==='application/pdf')addFile(c,k)}}
-else await addSeries(f,'manga')}else if(f.mimeType==='application/pdf')addFile(f,'manga')}
+if(k){const ch=await listQ(`'${f.id}' in parents and trashed=false`);ch.filter(c=>c.mimeType==='application/pdf').forEach(c=>addFile(c,k));let nd=0;const fl=ch.filter(c=>c.mimeType===FOLDER);await pool(fl,async c=>{await addSeries(c,k,undefined,0,clean(c.name).replace(/\s*@\S+/g,''));nd++;U.scan=`Lendo ${f.name}… ${nd} de ${fl.length}`;render()})}
+else await addSeries(f,'manga');done.add(k||'manga');
+ /* mostra já o que foi lido; o resto continua como estava até chegar a vez */
+ S.lib=mergeSeries([...lib,...oldLib.filter(w=>w.src==='drive'&&!done.has(w.k0||w.k))]);rebuildWorks();render()}else if(f.mimeType==='application/pdf')addFile(f,'manga')}
 S.lib=mergeSeries(lib);S.cfg.scanned=Date.now();S.libAt=Date.now();S.libV=2;rebuildWorks();save();U.scan='';toast(`${lib.length} obras encontradas no Drive.`);render();wantFileCovers();metaAll()}
 catch(e){U.scan='';toast('Erro ao ler o Drive: '+e.message);render()}}
 /* Pastas para escolher a raiz */
@@ -1317,7 +1322,7 @@ if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWo
 addEventListener('online',()=>offl());addEventListener('offline',()=>offl());
 
 if(S.cfg.ok&&tokLoad())setTimeout(afterLogin,300);
-if(location.hostname==='localhost'){window.__est={tok:(t,e)=>{tok=t;tokExp=e},S,U};/* ganchos para testes automáticos */window.__app={get U(){return U},L:()=>L(),drawPages:(...a)=>drawPages(...a),reader:()=>reader(),set rd(v){U.rd=v}}}
+if(location.hostname==='localhost'){window.__est={tok:(t,e)=>{tok=t;tokExp=e},S,U};/* ganchos para testes automáticos */window.__app={get U(){return U},L:()=>L(),drawPages:(...a)=>drawPages(...a),reader:()=>reader(),scan:()=>scan(),set rd(v){U.rd=v}}}
 const rstep=()=>(U.rmode==='rtl'||U.rmode==='manga')?2:1;
 render();
 }
