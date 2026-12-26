@@ -11,6 +11,8 @@ IDS = [x.strip() for x in os.environ.get("IDS", "").split(",") if x.strip()]
 # JOBS: "destino|pasta_compartilhada;destino|pasta_compartilhada" (lê a pasta pública e as subpastas)
 JOBS = [tuple(x.split("|", 1)) for x in os.environ.get("JOBS", "").split(";") if "|" in x]
 LIST_ONLY = os.environ.get("LIST_ONLY", "") == "1"
+EXCL = re.compile(os.environ["EXCL"], re.I) if os.environ.get("EXCL") else None   # caminho/nome a deixar de fora
+RENAME = [tuple(x.split("=>", 1)) for x in os.environ.get("RENAME", "").split(";") if "=>" in x]   # "padrão=>novo nome"
 T0 = time.time(); BUDGET = float(os.environ.get("BUDGET_MIN", "320")) * 60
 
 
@@ -69,6 +71,8 @@ def main():
         items = sorted(list_public(src), key=lambda x: (x[2] != "", natkey(x[2] + x[1])))
         print(f"Pasta {src}: {len(items)} PDFs", flush=True)
         for fid, name, path in items:
+            if EXCL and EXCL.search(path + name):
+                print(f"   (fora) {path}{name}", flush=True); continue
             print(f"   {path}{name}", flush=True)
             work.append((dest, fid))
     if LIST_ONLY:
@@ -80,7 +84,10 @@ def main():
             print("Tempo acabou; rode de novo para continuar (o que já foi enviado é pulado).", flush=True); break
         try:
             name, data = public_download(fid)
-            base = re.sub(r"(\.pdf)+$", "", name, flags=re.I)
+            base = re.sub(r"(\.pdf)+$", "", name, flags=re.I).strip()
+            for pat, new in RENAME:
+                if re.search(pat, base, re.I):
+                    base = new.strip(); break
             cbz = base + ".cbz"
             try:
                 blob, st = C.convert_pdf(data, True)
