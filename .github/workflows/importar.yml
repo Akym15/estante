@@ -30,6 +30,10 @@ on:
         description: 'Autorizados a redesenhar em 2x (regex)'
         required: false
         default: ''
+      move_out:
+        description: 'Tirar da biblioteca (ids, vírgula)'
+        required: false
+        default: ''
       list_only:
         description: 'Só listar (1)'
         required: false
@@ -60,5 +64,6 @@ jobs:
           RENAME: ${{ github.event.inputs.rename }}
           INCL: ${{ github.event.inputs.incl }}
           REDRAW: ${{ github.event.inputs.redraw }}
+          MOVE_OUT: ${{ github.event.inputs.move_out }}
           BUDGET_MIN: '320'
         run: GAS_URL="$(tr -d ' \n\r' < tools/gas-url.txt)" python tools/importar.py

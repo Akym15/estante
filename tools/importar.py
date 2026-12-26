@@ -68,6 +68,12 @@ def run_ids(dest, items):
 def main():
     if not C.GAS_URL:
         sys.exit("Falta o endereço do script.")
+    # tira da biblioteca arquivos com nome errado (vão para "Biblioteca - PDFs originais / Corrigidos")
+    for x in [x for x in os.environ.get("MOVE_OUT", "").split(",") if x.strip()]:
+        try:
+            C.gas("move", id=x.strip(), parent=DEST or "x", path=["Corrigidos"]); print("retirado da biblioteca:", x, flush=True)
+        except Exception as e:
+            print("não consegui retirar", x, e, flush=True)
     work = [(DEST, fid) for fid in IDS]
     for dest, src in JOBS:
         items = sorted(list_public(src), key=lambda x: (x[2] != "", natkey(x[2] + x[1])))
