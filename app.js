@@ -1,4 +1,4 @@
-const APPV='2026-12-27b';
+const APPV='2026-12-27d';
 const pdfReady=()=>Promise.race([window.__pdfReady||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
 const PDFX={wasmUrl:new URL('./',location.href).href,isEvalSupported:false};
 
@@ -797,13 +797,16 @@ S.lib=mergeSeries(lib);S.cfg.scanned=Date.now();S.libAt=Date.now();S.libV=2;rebu
 catch(e){U.scan='';toast('Erro ao ler o Drive: '+e.message);render()}}
 /* Pastas para escolher a raiz */
 async function folderPicker(parent,trail){const m=$('modal');m.innerHTML='<div class="mbox"><h2 id="mt">Escolher pasta</h2><p class="small">Carregando…</p></div>';m.classList.add('show');
-try{const fs=(await listQ(`'${parent}' in parents and trashed=false and mimeType='${FOLDER}'`));
+try{const fs=(await listQ(parent==='shared'?`sharedWithMe=true and trashed=false and mimeType='${FOLDER}'`:`'${parent}' in parents and trashed=false and mimeType='${FOLDER}'`));if(parent==='root')fs.unshift({id:'shared',name:'Compartilhadas comigo (de outra pessoa)'});
 m.innerHTML=`<div class="mbox"><h2 id="mt">Escolher pasta</h2><p class="small" style="margin:0 0 10px">${trail.map((t,i)=>`<a href="#" data-fp="${i}" style="color:var(--wine)">${esc(t.n)}</a>`).join(' / ')}</p>
 <div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px">${fs.map(f=>`<button class="frow" data-fid="${esc(f.id)}" data-fn="${esc(f.name)}">📁 ${esc(f.name)}</button>`).join('')||'<p class="small" style="padding:12px">Sem subpastas.</p>'}</div>
-<div class="acts" style="justify-content:space-between;margin-top:14px"><button data-act="mclose">Cancelar</button><button class="pri" id="fpuse">Usar “${esc(trail[trail.length-1].n)}”</button></div></div>`;
+<div style="margin-top:12px"><label class="small" for="fplink">Ou cole o link de uma pasta compartilhada com você</label><div style="display:flex;gap:8px;margin-top:4px"><input id="fplink" placeholder="https://drive.google.com/drive/folders/…" style="flex:1"><button id="fplinkgo">Usar link</button></div><p class="small" id="fperr" aria-live="polite" style="color:var(--wine);margin:4px 0 0"></p></div>
+<div class="acts" style="justify-content:space-between;margin-top:14px"><button data-act="mclose">Cancelar</button>${parent==='shared'?'':`<button class="pri" id="fpuse">Usar “${esc(trail[trail.length-1].n)}”</button>`}</div></div>`;
+$('fplinkgo').onclick=async()=>{const v=$('fplink').value.trim();const id=(v.match(/folders\/([\w-]{10,})/)||v.match(/[?&]id=([\w-]{10,})/)||v.match(/^([\w-]{20,})$/)||[])[1];if(!id){$('fperr').textContent='Não reconheci esse link. Cole o link da pasta do Drive.';return}
+ try{const r=await gd(`files/${id}?fields=name,mimeType`);const j=await r.json();if(!j.name)throw 0;if(j.mimeType!==FOLDER){$('fperr').textContent='Esse link é de um arquivo, não de uma pasta.';return}S.cfg.rootId=id;S.cfg.rootName=j.name;save();m.classList.remove('show');scan()}catch(e){$('fperr').textContent='Não consegui abrir essa pasta. Ela foi compartilhada com esta conta Google?'}};
 m.querySelectorAll('.frow').forEach(b=>b.onclick=()=>folderPicker(b.dataset.fid,[...trail,{id:b.dataset.fid,n:b.dataset.fn}]));
 m.querySelectorAll('[data-fp]').forEach(a=>a.onclick=e=>{e.preventDefault();const t=trail.slice(0,+a.dataset.fp+1);folderPicker(t[t.length-1].id,t)});
-$('fpuse').onclick=()=>{const t=trail[trail.length-1];S.cfg.rootId=t.id;S.cfg.rootName=t.n;save();m.classList.remove('show');scan()}}
+if($('fpuse'))$('fpuse').onclick=()=>{const t=trail[trail.length-1];S.cfg.rootId=t.id;S.cfg.rootName=t.n;save();m.classList.remove('show');scan()}}
 catch(e){m.innerHTML=`<div class="mbox"><h2>Não deu para listar</h2><p class="small">${esc(e.message)}</p><button data-act="mclose">Fechar</button></div>`}}
 /* Metadados: AniList, Google Books, Open Library */
 const GEN={Action:'Ação',Adventure:'Aventura',Fantasy:'Fantasia',Drama:'Drama','Sci-Fi':'Ficção científica',Romance:'Romance',Mystery:'Suspense',Thriller:'Suspense',Horror:'Terror',Comedy:'Comédia','Slice of Life':'Cotidiano',Sports:'Esporte',Psychological:'Psicológico',Supernatural:'Sobrenatural',Mecha:'Mecha',Music:'Música'};
@@ -1372,7 +1375,7 @@ ${U.ctab==='obras'?obrasCfg(ws):''}
 ${U.ctab==='drive'?`<section class="card"><h2 class="cap">1. Conexão com o Google</h2><p class="small">Cole o <b>Client ID</b> criado no Google Cloud (passo a passo no LEIA-ME).</p>
 <form id="cf" class="acts"><input id="cid" style="flex:1;min-width:220px" placeholder="123456-abc.apps.googleusercontent.com" value="${esc(S.cfg.clientId||'')}" aria-label="Client ID"><button class="pri">Salvar e conectar</button></form></section>
 <section class="card"><h2 class="cap">2. Pasta da biblioteca</h2><p class="small">${S.cfg.rootName?`Pasta atual: <b>${esc(S.cfg.rootName)}</b> · ${n} obras${S.cfg.scanned?' · lida em '+new Date(S.cfg.scanned).toLocaleString('pt-BR'):''}`:'Nenhuma pasta escolhida.'}</p>
-<div class="acts"><button data-act="pickroot">Escolher pasta</button><button data-act="scan"${S.cfg.rootId?'':' disabled'}>Ler o Drive de novo</button></div>${U.scan?`<p class="small" style="color:var(--wine)">${esc(U.scan)}</p>`:''}
+<div class="acts"><button data-act="pickroot">Escolher pasta</button>${S.cfg.rootId&&S.cfg.clientId?'<button data-act="invite" title="Para outra pessoa ler a sua biblioteca com a conta dela">Copiar link de convite</button>':''}<button data-act="scan"${S.cfg.rootId?'':' disabled'}>Ler o Drive de novo</button></div>${U.scan?`<p class="small" style="color:var(--wine)">${esc(U.scan)}</p>`:''}
 <details style="margin-top:10px"><summary class="small">Como organizar as pastas</summary><pre class="small" style="white-space:pre-wrap">Biblioteca/
   Mangás/     One Piece/ Vol 01.pdf, Vol 02.pdf…
   HQs/        Watchmen/ #01.pdf…
@@ -1385,7 +1388,8 @@ O tipo vem do nome da pasta, e dá para trocar obra por obra em “Capas e obras
 const cf=$('cf');if(cf)cf.onsubmit=async e=>{e.preventDefault();const v=$('cid').value.trim();if(!/apps\.googleusercontent\.com$/.test(v)){toast('Esse não parece um Client ID do Google.');return}S.cfg.clientId=v;saveLocal();try{await token();toast('Conectado ao Drive.');render()}catch(err){toast(err.message)}};
 if(navigator.storage&&navigator.storage.estimate&&!U.quota)navigator.storage.estimate().then(q=>{U.quota=((q.quota-q.usage)/1073741824).toFixed(1).replace('.',',')+' GB'})}
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act;
-try{if(a==='pickroot'){await token();folderPicker('root',[{id:'root',n:'Meu Drive'}])}
+try{if(a==='invite'){const u=location.origin+location.pathname+'?cid='+encodeURIComponent(S.cfg.clientId)+'&root='+encodeURIComponent(S.cfg.rootId)+'&rn='+encodeURIComponent(S.cfg.rootName||'Biblioteca');try{await navigator.clipboard.writeText(u);toast('Link copiado. Antes, compartilhe a pasta no Drive com o e-mail da pessoa (como Leitor).')}catch(_){prompt('Copie o link:',u)}return}
+if(a==='pickroot'){await token();folderPicker('root',[{id:'root',n:'Meu Drive'}])}
 else if(a==='scan'){await token();scan()}else if(a==='metaall')metaAll(true)
 else if(a==='conn'){await token();toast('Conectado ao Drive.');render()}
 else if(a==='metaone'){const w=W(t.dataset.id);t.textContent='Buscando…';await meta(w,true);rebuildWorks();save();render()}
@@ -1405,6 +1409,8 @@ addEventListener('resize',()=>{clearTimeout(U.rz);U.rz=setTimeout(()=>{if(U.rd&&
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 addEventListener('online',()=>offl());addEventListener('offline',()=>offl());
 
+/* Link de convite: já vem com o Client ID e a pasta da biblioteca de quem convidou (o progresso de cada um continua separado) */
+try{const q=new URLSearchParams(location.search);if(q.get('cid')||q.get('root')){if(q.get('cid')&&!S.cfg.clientId)S.cfg.clientId=q.get('cid');if(q.get('root')&&!S.cfg.rootId){S.cfg.rootId=q.get('root');S.cfg.rootName=q.get('rn')||'Biblioteca compartilhada';S.cfg.scanned=0}save();history.replaceState(null,'',location.pathname+'#config');U.ctab='drive';setTimeout(()=>toast('Convite aplicado. Toque em “Salvar e conectar” e entre com a sua conta Google.'),800)}}catch(e){}
 if(S.cfg.ok&&tokLoad())setTimeout(afterLogin,300);
 if(location.hostname==='localhost'){window.__est={tok:(t,e)=>{tok=t;tokExp=e},S,U};/* ganchos para testes automáticos */window.__app={get U(){return U},L:()=>L(),drawPages:(...a)=>drawPages(...a),reader:()=>reader(),scan:()=>scan(),set rd(v){U.rd=v}}}
 const rstep=()=>(U.rmode==='rtl'||U.rmode==='manga')?2:1;
