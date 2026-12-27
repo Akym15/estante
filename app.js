@@ -1,4 +1,4 @@
-const APPV='2026-12-26e';
+const APPV='2026-12-27a';
 const pdfReady=()=>Promise.race([window.__pdfReady||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
 const PDFX={wasmUrl:new URL('./',location.href).href,isEvalSupported:false};
 
@@ -449,6 +449,10 @@ catch(e){$('ke').textContent='Não deu para buscar agora. Preencha à mão.'}fin
 function immersive(on){const mt=document.querySelector('meta[name=theme-color]');if(on){if(L().telaCheia!==false&&!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{});
   setTimeout(()=>{const r=$('reader');const bg=r&&getComputedStyle(r).backgroundColor;if(mt&&bg&&bg!=='rgba(0, 0, 0, 0)')mt.content=bg;else if(mt)mt.content='#000'},60)}
  else{if(mt)mt.content='#7D1023';if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}}
+/* Atalho "Continuar lendo" (segurar o ícone do app): abre a última obra lida, na página onde parou */
+function contLast(){try{const q=new URLSearchParams(location.search);if(!q.has('continuar'))return;history.replaceState(null,'',location.pathname+location.hash);
+ const last=Object.entries(S.prog||{}).filter(([id,p])=>p&&p.at&&W(id)&&W(id).src!=='kindle').sort((a,b)=>b[1].at-a[1].at)[0];if(!last){toast&&toast('Você ainda não começou nenhuma leitura');return}
+ const id=last[0],w=W(id),p=last[1];ensureTok();U.rmode=modeFor(w);U.rd=w.k==='livro'?{id,v:1,pg:Math.max(1,p.pg||1)}:{id,v:p.v,pg:Math.max(1,p.pg||Math.round((p.p||0)/100*w.pp))};reader()}catch(e){}}
 function reader(){const o=U.rd;if(!o){const r=$('reader');r.classList.remove('show');r.innerHTML='';r.dataset.mode='';keepAwake(false);immersive(false);return}const w=W(o.id);if(w.vols){if(o.doc)buildReader();else if(!o.opening){o.opening=1;openPdf()}return}const p=S.prog[w.id];
 const tot=w.pp;const pg=Math.max(1,Math.min(tot,o.pg));const mode=({rtl:'manga',ltr:'hq',webgap:'web'})[U.rmode]||U.rmode;
 const lay=n=>{const L=['2fr 1fr 1fr','1fr 2fr','1fr 1fr 1fr','3fr 2fr','1fr'];return L[(n*7+w.n)%L.length]};
@@ -1385,4 +1389,5 @@ if(S.cfg.ok&&tokLoad())setTimeout(afterLogin,300);
 if(location.hostname==='localhost'){window.__est={tok:(t,e)=>{tok=t;tokExp=e},S,U};/* ganchos para testes automáticos */window.__app={get U(){return U},L:()=>L(),drawPages:(...a)=>drawPages(...a),reader:()=>reader(),scan:()=>scan(),set rd(v){U.rd=v}}}
 const rstep=()=>(U.rmode==='rtl'||U.rmode==='manga')?2:1;
 render();
+setTimeout(contLast,350);
 }
