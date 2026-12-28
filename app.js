@@ -1,4 +1,4 @@
-const APPV='2026-12-28f';
+const APPV='2026-12-28g';
 const pdfReady=()=>Promise.race([window.__pdfReady||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
 const PDFX={wasmUrl:new URL('./',location.href).href,isEvalSupported:false};
 
@@ -81,6 +81,12 @@ const gcardE=e=>e.coll?`<div class="gc" data-act="coll" data-v="${esc(e.t)}">${c
 const last=S.log.slice().sort((a,b)=>String(b.d).localeCompare(String(a.d))).map(l=>({l,w:WORKS.find(w=>String(l.t).startsWith(w.t))})).filter((x,i,a)=>x.w&&a.findIndex(y=>y.w&&y.w.id===x.w.id)===i).slice(0,3);
 const noteIds=WORKS.filter(w=>S.notes[w.id]);const nsel=U.nsel&&W(U.nsel)?U.nsel:(R[0]||WORKS[0]).id;U.nsel=nsel;
 const pen=`<img class="pen" src="pen.webp" alt="">`;
+/* Explorar por tipo: uma imagem horizontal só — da obra que está lendo naquele tipo; se não estiver lendo nenhuma, da primeira (ex.: a primeira coleção de HQ, a DC) */
+function tileArt(k,es){const ok=u=>u&&imgOk(u,120)!==false;const rd=reading().filter(r=>r.k===k).sort((a,b)=>((S.prog[b.id]||{}).at||0)-((S.prog[a.id]||{}).at||0))[0];const w0=rd||null;
+ const artOf=(key,w,cands,first)=>{const u=cands.find(ok)||U.bxa[key];if(u)return u;bxaWant(key);return first};
+ if(w0){const v=(S.prog[w0.id]||{}).v;return artOf('w:'+w0.id,w0,[(S.bxImg||{})['w:'+w0.id],BXART[norm0(w0.t)],w0.banner],volCover(w0,v)||volCover(w0)||w0.cover)}
+ const e=es[0];if(!e)return null;if(e.coll){const f=e.ws.map(w=>w.vols?volCover(w,w.vols[0].v):null).find(Boolean);return artOf(e.id,null,[(S.bxImg||{})[e.id]],f)}
+ return artOf('w:'+e.id,e,[(S.bxImg||{})['w:'+e.id],BXART[norm0(e.t)],e.banner],volCover(e,e.vols?e.vols[0].v:undefined)||e.cover)}
 $('main').innerHTML=`
 <div class="bleed"><img src="${S.banner||'banner.jpg'}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 55%"></div>
 <div class="r1">
@@ -89,7 +95,7 @@ $('main').innerHTML=`
 </div>
 <div class="r2" style="grid-template-columns:minmax(0,1fr)">
 <section class="card"><div class="hd" style="margin-bottom:10px"><h2 class="cap">Explorar por tipo</h2><span class="small">${WORKS.length} obras</span></div>
-<div class="tcards">${[['manga','Mangás','séries'],['hq','HQs','coleções'],['livro','Livros','livros']].map(([k,l,u])=>{const ws=WORKS.filter(w=>w.k===k);const es=entriesOf(ws);const im=es.map(e=>{const w=e.coll?collCov(e):e;return(S.bxImg||{})[e.coll?e.id:'w:'+w.id]||w.banner||volCover(w,w.vols?w.vols[0].v:undefined)}).filter(Boolean).slice(0,3);
+<div class="tcards">${[['manga','Mangás','séries'],['hq','HQs','coleções'],['livro','Livros','livros']].map(([k,l,u])=>{const ws=WORKS.filter(w=>w.k===k);const es=entriesOf(ws);const im=[tileArt(k,es)].filter(Boolean);
 return`<button class="tcard" data-act="golib" data-v="${k}" aria-label="Abrir ${l}"><span class="tc-art">${im.map(u=>`<i style="background-image:url('${bxUrl(u)}')"></i>`).join('')}</span><span class="tc-txt"><b>${l}</b><small>${es.length} ${u}${k!=='livro'?' · '+ws.reduce((a,w)=>a+(w.n||0),0)+(k==='hq'?' edições':' volumes'):''}</small></span></button>`}).join('')}</div></section>
 
 </div>
@@ -180,7 +186,7 @@ art=bxArt('w:'+w.id,[(S.bxImg||{})['w:'+w.id],BXART[norm0(w.t)],w.banner],first)
 const unitW=w.k==='hq'?(tot===1?'edição':'edições'):(tot===1?'volume':'volumes');const isR=!!p&&reading().some(r=>r.id===w.id);
 return pbox({act:`data-act="open" data-id="${w.id}"`,t:w.t,sub:`${tot} ${unitW}${w.col&&w.col!==w.t&&!U.coll?` · ${esc(w.col)}`:''}`,c:serColor(w),bw,art,pct,isR,th:bxTheme(w),range:tot>1?`VOL. 1-${tot}`:'',aria:`${esc(w.t)}, ${tot} ${unitW}`})}
 const norm0=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'');
-const BXART={berserk:'deco/bx-berserk.webp',onepiece:'deco/bx-onepiece.webp',naruto:'deco/bx-naruto.webp'};setTimeout(()=>bxaLoad(),300);
+const BXART={berserk:'deco/bx-berserk.webp'};setTimeout(()=>bxaLoad(),300);
 const BX_DARK=/berserk|vagabond|claymore|tokyoghoul|blame|noise|firepunch|monster|parasyte|kiseijuu|devilman|dorohedoro|hellsparadise|jigokuraku|deathnote|evangelion|akira|blade|laminadoimortal|hellsing|chainsaw|attackontitan|shingeki|vinland|gantz|batman|coringa|joker|watchmen|vdevinganca|injustic|sandman|constantine|hellblazer|monstro|terror|asilo|arkham|maldabsoluto|malabsoluto/;
 const BX_ADV=/onepiece|hunterxhunter|magi|fairytail|dragonball|dragonquest|frieren|madeinabyss|pirat|aventur|jojo|ranma|toriko|dungeon|mushoku/;
 /* HQs: edição de luxo. Preto com prata para DC e histórias sombrias; vinho com dourado para as demais (Marvel, clássicos...) */
