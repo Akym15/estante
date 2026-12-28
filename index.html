@@ -505,6 +505,12 @@ td.nw{white-space:nowrap}
 .case.box .dec,.case.box .dimg{margin-bottom:0}
 .case.box .pbx-cap{top:calc(100% + var(--sh)*7px + 9px)}
 @media(max-width:600px){.case.box{padding:calc(var(--sh)*30px) 6px calc(var(--sh)*12px)}.case.box .srow{padding:calc(var(--sh)*14px) 10px calc(var(--sh)*7px)}}
+/* Caixa de HQ (short box): tampa lisa + frente com a arte inteira */
+.cbx .cbx-top{position:absolute;left:3%;right:3%;top:0;height:9%;background:linear-gradient(180deg,#3a3a3c,#18181a);clip-path:polygon(2% 0,98% 0,100% 100%,0 100%);z-index:2}
+.cbx .cbx-lip{position:absolute;left:0;right:0;top:9%;height:15%;background:linear-gradient(180deg,#2a2a2c,#121214 60%,#0b0b0c);border-radius:2px;z-index:3;box-shadow:0 3px 5px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(0,0,0,.8)}
+.cbx .cbx-f{position:absolute;left:2%;right:2%;top:24%;bottom:0;border-radius:0 0 2px 2px;z-index:1;background:#111;box-shadow:0 16px 20px -10px rgba(0,0,0,.7)}
+.cbx .cbx-f::after{background:linear-gradient(180deg,rgba(0,0,0,.45),transparent 14%,transparent 80%,rgba(0,0,0,.25)),linear-gradient(90deg,rgba(0,0,0,.28),transparent 6%,transparent 94%,rgba(0,0,0,.28));box-shadow:inset 0 0 0 1px rgba(0,0,0,.6)}
+.cbx .bx-art{background-position:center 30%}
 </style>
 <div class="ov modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mt"></div>
 <div class="ov rd" id="reader" role="dialog" aria-modal="true" aria-label="Leitor"></div>
