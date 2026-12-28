@@ -1,4 +1,4 @@
-const APPV='2026-12-28b';
+const APPV='2026-12-28c';
 const pdfReady=()=>Promise.race([window.__pdfReady||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
 const PDFX={wasmUrl:new URL('./',location.href).href,isEvalSupported:false};
 
@@ -135,7 +135,7 @@ const bxUrl=u=>String(u).replace(/['\\)"]/g,'');
 function collBox(c,bw){const own=(S.bxImg||{})[c.id];let art='';
 const first=c.ws.map(w=>w.vols?volCover(w,w.vols[0].v):null).find(u=>u&&imgOk(u,60)!==false);art=bxArt(c.id,[own],first);
 const isR=c.ws.some(w=>S.prog[w.id]&&reading().some(r=>r.id===w.id));const col=c.ws[0]?serColor(c.ws[0]):'#7D1023';
-return pbox({act:`data-act="coll" data-v="${esc(c.t)}"`,t:c.t,sub:`${c.ws.length} títulos · ${c.n} ${c.n===1?'edição':'edições'}`,c:col,bw,art,isR,th:S.hqComic?'hq':/^dc\b|dc comics/i.test(c.t)?'metal':c.ws[0]?bxTheme(c.ws[0]):'lacquer',aria:`${esc(c.t)}, ${c.ws.length} títulos`})}
+return pbox({act:`data-act="coll" data-v="${esc(c.t)}"`,t:c.t,sub:`${c.ws.length} títulos · ${c.n} ${c.n===1?'edição':'edições'}`,c:col,bw,art,isR,th:c.ws[0]&&c.ws[0].k==='hq'?hqTheme(norm0(c.t),c.ws[0]):/^dc\b|dc comics/i.test(c.t)?'metal':c.ws[0]?bxTheme(c.ws[0]):'lacquer',aria:`${esc(c.t)}, ${c.ws.length} títulos`})}
 function collPage(){const name=U.coll;const ws=WORKS.filter(w=>w.k==='hq'&&w.src==='drive'&&topOf(w)===name).sort(hqCmp);if(!ws.length){U.coll=null;return lib()}
 if(online())queueCovers(ws.map(w=>w.vols&&w.vols[0]).filter(Boolean),1);
 const subs=new Map();{const sk=w=>w.col&&w.col!==name&&w.col!==w.t?w.col:name;const rk={};ws.forEach(w=>{const k=sk(w);rk[k]=Math.min(rk[k]??1e9,guideRank(w))});[...new Set(ws.map(sk))].sort((a,b)=>(rk[a]-rk[b])||natCmp(a,b)).forEach(k=>{if(!subs.has(k))subs.set(k,[])})}ws.forEach(w=>{const k=w.col&&w.col!==name&&w.col!==w.t?w.col:name;if(!subs.has(k))subs.set(k,[]);subs.get(k).push(w)});if(subs.has(name)&&!subs.get(name).length)subs.delete(name);
@@ -183,13 +183,15 @@ const norm0=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g
 const BXART={berserk:'deco/bx-berserk.webp',onepiece:'deco/bx-onepiece.webp',naruto:'deco/bx-naruto.webp'};setTimeout(()=>bxaLoad(),300);
 const BX_DARK=/berserk|vagabond|claymore|tokyoghoul|blame|noise|firepunch|monster|parasyte|kiseijuu|devilman|dorohedoro|hellsparadise|jigokuraku|deathnote|evangelion|akira|blade|laminadoimortal|hellsing|chainsaw|attackontitan|shingeki|vinland|gantz|batman|coringa|joker|watchmen|vdevinganca|injustic|sandman|constantine|hellblazer|monstro|terror|asilo|arkham|maldabsoluto|malabsoluto/;
 const BX_ADV=/onepiece|hunterxhunter|magi|fairytail|dragonball|dragonquest|frieren|madeinabyss|pirat|aventur|jojo|ranma|toriko|dungeon|mushoku/;
-function bxTheme(w){const o=(S.ovr[w.id]||{}).bxT;if(o)return o;if(w.k==='hq'&&S.hqComic)return'hq';const t=norm0(w.t+' '+(w.col||'')),g=String(w.g||'')+' '+(w.gs||[]).join(' ');
+/* HQs: edição de luxo. Preto com prata para DC e histórias sombrias; vinho com dourado para as demais (Marvel, clássicos...) */
+function hqTheme(t,w){return/^dc|dcabsolut|absolut|batman|coringa|joker|superman|liga|justice|flash|lanterna|mulhermaravilha|watchmen|vdevinganca|sandman|constantine|injustic|darkseid|crise|flashpoint|arkham|gotham|robin|nightwing|asadenoite/.test(t)||BX_DARK.test(t)||/Terror|Horror|Sombri|Dark/i.test(String(w&&w.g||''))?'hq':'hq-vinho'}
+function bxTheme(w){const o=(S.ovr[w.id]||{}).bxT;if(o)return o;if(w.k==='hq')return hqTheme(norm0(w.t+' '+(w.col||'')+' '+(w.top||'')),w);const t=norm0(w.t+' '+(w.col||'')),g=String(w.g||'')+' '+(w.gs||[]).join(' ');
  if(BX_DARK.test(t)||/Terror|Horror|Psicol|Psychological|Suspense|Thriller|Mist[eé]rio|Mystery|Seinen|Sombri|Dark|Trag[eé]dia/i.test(g))return'metal';
  if(BX_ADV.test(t)||/Aventura|Adventure|Fantasia|Fantasy/i.test(g))return'chest';
  return'lacquer'}
 /* Boxes de frente no modelo B (molduras desenhadas pelo Levi): metal = obras sombrias, baú = aventura, laqueado = coloridas/padrão.
    A arte da obra entra na "janela" da moldura; o resto (tampa, alça, cantos, cordas, trava) é a própria imagem. */
-const BXF={metal:{w:361,h:199,win:[5.4,22.61,96.68,90.95]},chest:{w:367,h:202,win:[4.36,33.66,95.37,92.08]},lacquer:{w:364,h:200,win:[5.49,23.25,95.05,90.75]},hq:{w:364,h:200,win:[5.49,23.25,95.05,90.75]}};
+const BXF={metal:{w:361,h:199,win:[5.4,22.61,96.68,90.95]},chest:{w:367,h:202,win:[4.36,33.66,95.37,92.08]},lacquer:{w:364,h:200,win:[5.49,23.25,95.05,90.75]},hq:{w:364,h:200,win:[5.49,23.25,95.05,90.75]},'hq-vinho':{w:364,h:200,win:[5.49,23.25,95.05,90.75]}};
 function pbox(o){const th=BXF[o.th]?o.th:'lacquer',F=BXF[th],bw=o.bw,bh=Math.round(bw*F.h/F.w),[x0,y0,x1,y1]=F.win;
 const win=`left:${x0}%;top:${y0}%;right:${(100-x1).toFixed(2)}%;bottom:${(100-y1).toFixed(2)}%`;
 return`<div class="pbx th-${th}${o.isR?' on':''}" ${o.act} role="button" tabindex="0" aria-label="${o.aria}" title="${esc(o.t)}" style="--c:${o.c};width:${bw}px;height:${bh}px">
