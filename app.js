@@ -1,4 +1,4 @@
-const APPV='2026-12-28d';
+const APPV='2026-12-28e';
 const pdfReady=()=>Promise.race([window.__pdfReady||Promise.resolve(),new Promise(r=>setTimeout(r,10000))]);
 const PDFX={wasmUrl:new URL('./',location.href).href,isEvalSupported:false};
 
@@ -135,7 +135,7 @@ const bxUrl=u=>String(u).replace(/['\\)"]/g,'');
 function collBox(c,bw){const own=(S.bxImg||{})[c.id];let art='';
 const first=c.ws.map(w=>w.vols?volCover(w,w.vols[0].v):null).find(u=>u&&imgOk(u,60)!==false);art=bxArt(c.id,[own],first);
 const isR=c.ws.some(w=>S.prog[w.id]&&reading().some(r=>r.id===w.id));const col=c.ws[0]?serColor(c.ws[0]):'#7D1023';
-return pbox({act:`data-act="coll" data-v="${esc(c.t)}"`,t:c.t,sub:`${c.ws.length} títulos · ${c.n} ${c.n===1?'edição':'edições'}`,c:col,bw,art,isR,th:c.ws[0]&&c.ws[0].k==='hq'?'cbox':/^dc\b|dc comics/i.test(c.t)?'metal':c.ws[0]?bxTheme(c.ws[0]):'lacquer',aria:`${esc(c.t)}, ${c.ws.length} títulos`})}
+return pbox({act:`data-act="coll" data-v="${esc(c.t)}"`,t:c.t,sub:`${c.ws.length} títulos · ${c.n} ${c.n===1?'edição':'edições'}`,c:col,bw,art,isR,th:c.ws[0]&&c.ws[0].k==='hq'?'old-'+(/^dc\b|dc comics/i.test(c.t)?'metal':bxThemeOld(c.ws[0])):/^dc\b|dc comics/i.test(c.t)?'metal':c.ws[0]?bxTheme(c.ws[0]):'lacquer',aria:`${esc(c.t)}, ${c.ws.length} títulos`})}
 function collPage(){const name=U.coll;const ws=WORKS.filter(w=>w.k==='hq'&&w.src==='drive'&&topOf(w)===name).sort(hqCmp);if(!ws.length){U.coll=null;return lib()}
 if(online())queueCovers(ws.map(w=>w.vols&&w.vols[0]).filter(Boolean),1);
 const subs=new Map();{const sk=w=>w.col&&w.col!==name&&w.col!==w.t?w.col:name;const rk={};ws.forEach(w=>{const k=sk(w);rk[k]=Math.min(rk[k]??1e9,guideRank(w))});[...new Set(ws.map(sk))].sort((a,b)=>(rk[a]-rk[b])||natCmp(a,b)).forEach(k=>{if(!subs.has(k))subs.set(k,[])})}ws.forEach(w=>{const k=w.col&&w.col!==name&&w.col!==w.t?w.col:name;if(!subs.has(k))subs.set(k,[]);subs.get(k).push(w)});if(subs.has(name)&&!subs.get(name).length)subs.delete(name);
@@ -185,7 +185,7 @@ const BX_DARK=/berserk|vagabond|claymore|tokyoghoul|blame|noise|firepunch|monste
 const BX_ADV=/onepiece|hunterxhunter|magi|fairytail|dragonball|dragonquest|frieren|madeinabyss|pirat|aventur|jojo|ranma|toriko|dungeon|mushoku/;
 /* HQs: edição de luxo. Preto com prata para DC e histórias sombrias; vinho com dourado para as demais (Marvel, clássicos...) */
 function hqTheme(t,w){return/^dc|dcabsolut|absolut|batman|coringa|joker|superman|liga|justice|flash|lanterna|mulhermaravilha|watchmen|vdevinganca|sandman|constantine|injustic|darkseid|crise|flashpoint|arkham|gotham|robin|nightwing|asadenoite/.test(t)||BX_DARK.test(t)||/Terror|Horror|Sombri|Dark/i.test(String(w&&w.g||''))?'hq':'hq-vinho'}
-function bxTheme(w){const o=(S.ovr[w.id]||{}).bxT;if(o)return o;if(w.k==='hq')return'cbox';const t=norm0(w.t+' '+(w.col||'')),g=String(w.g||'')+' '+(w.gs||[]).join(' ');
+function bxTheme(w){const o=(S.ovr[w.id]||{}).bxT;if(o)return o;if(w.k==='hq')return'old-'+bxThemeOld(w);const t=norm0(w.t+' '+(w.col||'')),g=String(w.g||'')+' '+(w.gs||[]).join(' ');
  if(BX_DARK.test(t)||/Terror|Horror|Psicol|Psychological|Suspense|Thriller|Mist[eé]rio|Mystery|Seinen|Sombri|Dark|Trag[eé]dia/i.test(g))return'metal';
  if(BX_ADV.test(t)||/Aventura|Adventure|Fantasia|Fantasy/i.test(g))return'chest';
  return'lacquer'}
@@ -197,9 +197,16 @@ function cbox(o){const bw=o.bw,bh=Math.round(bw*.56);
 return`<div class="pbx cbx${o.isR?' on':''}" ${o.act} role="button" tabindex="0" aria-label="${o.aria}" title="${esc(o.t)}" style="width:${bw}px;height:${bh}px">
 <span class="cbx-top" aria-hidden="true"></span><span class="cbx-lip" aria-hidden="true"></span><span class="pbx-a cbx-f">${o.art||`<span class="bx-txt0">${esc(o.t)}</span>`}${o.pct?`<span class="bx-bar"><i style="width:${o.pct}%"></i></span>`:''}</span>${o.isR?'<em class="bx-tag" style="top:calc(24% + 6px);left:calc(2% + 8px)">Lendo</em>':''}
 <span class="pbx-cap"><b>${esc(o.t)}${o.range?` <span>| ${o.range}</span>`:''}</b><small>${o.sub}</small></span></div>`}
-function pbox(o){if(o.th==='cbox')return cbox(o);const th=BXF[o.th]?o.th:'lacquer',F=BXF[th],bw=o.bw,bh=Math.round(bw*F.h/F.w),[x0,y0,x1,y1]=F.win;
+/* HQs voltaram ao visual anterior (pedido do Levi em 28/12) */
+function bxThemeOld(w){const o=(S.ovr[w.id]||{}).bxT;if(o)return o;const t=norm0(w.t);if(/onepiece|pirat|aventur/.test(t)||/Aventura/i.test(w.g||''))return'chest';if(/berserk|batman|dc|vagabond|claymore|tokyoghoul|hellsing/.test(t)||/Terror|Seinen|Sombri|Dark/i.test(w.g||''))return'metal';
+ const c=String(serColor(w)||'');const m=/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(c);if(m){const l=(0.3*parseInt(m[1],16)+0.59*parseInt(m[2],16)+0.11*parseInt(m[3],16))/255;if(l<0.2)return'metal'}return'lacquer'}
+function pboxOld(o){const bw=o.bw,lid=Math.round(bw*.065),fh=Math.round(bw*.5),th=o.th||'lacquer';const pad=Math.max(9,Math.round(bw*.045));
+return`<div class="pbx old th-${th}${o.isR?' on':''}" ${o.act} role="button" tabindex="0" aria-label="${o.aria}" title="${esc(o.t)}" style="--c:${o.c};--lid:${lid}px;--pad:${pad}px;width:${bw}px;height:${lid+fh}px">
+<span class="pbx-lid" aria-hidden="true"><span class="pbx-h"></span></span><span class="pbx-f"><span class="pbx-a">${o.art||`<span class="bx-txt0">${esc(o.t)}</span>`}${o.pct?`<span class="bx-bar"><i style="width:${o.pct}%"></i></span>`:''}</span>${th==='chest'?'<i class="rope l"></i><i class="rope r"></i><i class="latch"></i>':''}${th==='lacquer'?'<i class="orn t"></i><i class="orn b"></i>':''}<i class="pc tl"></i><i class="pc tr"></i><i class="pc bl"></i><i class="pc br"></i></span>${o.isR?'<em class="bx-tag">Lendo</em>':''}
+<span class="pbx-cap"><b>${esc(o.t)}${o.range?` <span>| ${o.range}</span>`:''}</b><small>${o.sub}</small></span></div>`}
+function pbox(o){if(String(o.th).startsWith('old-'))return pboxOld({...o,th:o.th.slice(4)});const th=BXF[o.th]?o.th:'lacquer',F=BXF[th],bw=o.bw,bh=Math.round(bw*F.h/F.w),[x0,y0,x1,y1]=F.win;
 const win=`left:${x0}%;top:${y0}%;right:${(100-x1).toFixed(2)}%;bottom:${(100-y1).toFixed(2)}%`;
-return`<div class="pbx th-${th}${o.isR?' on':''}" ${o.act} role="button" tabindex="0" aria-label="${o.aria}" title="${esc(o.t)}" style="--c:${o.c};width:${bw}px;height:${bh}px">
+return`<div class="pbx nw th-${th}${o.isR?' on':''}" ${o.act} role="button" tabindex="0" aria-label="${o.aria}" title="${esc(o.t)}" style="--c:${o.c};width:${bw}px;height:${bh}px">
 <span class="pbx-a" style="${win}">${o.art||`<span class="bx-txt0">${esc(o.t)}</span>`}${o.pct?`<span class="bx-bar"><i style="width:${o.pct}%"></i></span>`:''}</span><img class="pbx-fr" src="deco/bx-${th}.webp" alt="" aria-hidden="true" draggable="false" decoding="async">${o.isR?`<em class="bx-tag" style="top:calc(${y0}% + 6px);left:calc(${x0}% + 6px)">Lendo</em>`:''}
 <span class="pbx-cap"><b>${esc(o.t)}${o.range?` <span>| ${o.range}</span>`:''}</b><small>${o.sub}</small></span></div>`}
 function bookcase(list,cwArg){const cw=cwArg||Math.max(240,($('main').clientWidth||900)-(innerWidth<600?70:160));const face=U.face;

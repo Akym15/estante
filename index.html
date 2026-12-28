@@ -489,13 +489,13 @@ td.nw{white-space:nowrap}
 .case.box .dimg{margin-bottom:8px}
 @media(max-width:600px){.case.box{padding:10px 8px 0}.case.box .srow{padding:50px 10px 14px}.pbx-cap b{font-size:11px}}
 /* Modelo B (28/12): molduras em imagem + estante copiada da referência */
-.pbx{margin-bottom:0}
+.pbx.nw{margin-bottom:0}
 .pbx-fr{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;-webkit-user-drag:none;user-select:none;filter:drop-shadow(0 6px 6px rgba(0,0,0,.45))}
-.pbx .pbx-a{position:absolute;z-index:1;border-radius:1px;box-shadow:none;background:#140e0c;overflow:hidden}
-.pbx .pbx-a::after{background:linear-gradient(180deg,rgba(255,240,215,.08),transparent 30%,transparent 75%,rgba(0,0,0,.28));box-shadow:inset 0 0 10px rgba(0,0,0,.55)}
-.pbx .bx-tag{z-index:4}
-.pbx .bx-bar{z-index:3}
-.pbx::after{left:3%;right:3%;bottom:-6px;height:12px}
+.pbx.nw .pbx-a{position:absolute;z-index:1;border-radius:1px;box-shadow:none;background:#140e0c;overflow:hidden}
+.pbx.nw .pbx-a::after{background:linear-gradient(180deg,rgba(255,240,215,.08),transparent 30%,transparent 75%,rgba(0,0,0,.28));box-shadow:inset 0 0 10px rgba(0,0,0,.55)}
+.pbx.nw .bx-tag{z-index:4}
+.pbx.nw .bx-bar{z-index:3}
+.pbx.nw::after{left:3%;right:3%;bottom:-6px;height:12px}
 .case.box{--sh:.8;background:#24160f url(deco/sh-head.webp) 0 0/auto calc(var(--sh)*104px) repeat;padding:calc(var(--sh)*36px) calc(var(--sh)*22px) calc(var(--sh)*14px);border-radius:6px;box-shadow:0 30px 50px -26px rgba(0,0,0,.75),inset 0 0 0 1px rgba(0,0,0,.6)}
 .case.box .srow{padding:calc(var(--sh)*14px) 26px calc(var(--sh)*7px);border-radius:0;background:url(deco/sh-back.webp) 0 0/auto calc(100% - var(--sh)*43px) repeat-x,#1b100a;box-shadow:inset 22px 0 24px -12px rgba(0,0,0,.8),inset -22px 0 24px -12px rgba(0,0,0,.8)}
 .case.box .srow::before{display:none}
@@ -503,7 +503,7 @@ td.nw{white-space:nowrap}
 .case.box .board{height:max(calc(var(--sh)*66px),50px);margin:0;border-radius:0;background:url(deco/sh-front.webp) 0 0/auto 100% repeat-x;box-shadow:0 10px 16px -8px rgba(0,0,0,.6)}
 .case.box .board+.srow{margin-top:calc(var(--sh)*40px)}
 .case.box .dec,.case.box .dimg{margin-bottom:0}
-.case.box .pbx-cap{top:calc(100% + var(--sh)*7px + 9px)}
+.case.box .pbx.nw .pbx-cap{top:calc(100% + var(--sh)*7px + 9px)}
 @media(max-width:600px){.case.box{padding:calc(var(--sh)*30px) 6px calc(var(--sh)*12px)}.case.box .srow{padding:calc(var(--sh)*14px) 10px calc(var(--sh)*7px)}}
 /* Caixa de HQ (short box): tampa lisa + frente com a arte inteira */
 .cbx .cbx-top{position:absolute;left:3%;right:3%;top:0;height:9%;background:linear-gradient(180deg,#3a3a3c,#18181a);clip-path:polygon(2% 0,98% 0,100% 100%,0 100%);z-index:2}
